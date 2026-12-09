@@ -70,6 +70,13 @@ jobs:
       - name: Load main's scripts, schema and skills
         id: prep
         run: |
+          # The factory's scripts come from main. Before the PR that adds them is merged (or in a repo
+          # that doesn't have them), there is nothing to run: skip the review instead of failing.
+          if [ ! -d trusted/.github/scripts ] || [ ! -s trusted/.claude/skills/pr-review/SKILL.md ]; then
+            echo "::notice::main has no agent factory yet: review skipped"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           main="$RUNNER_TEMP/main"; rm -rf "$main"; mkdir -p "$main"
           cp -R trusted/.github/scripts "$main/scripts"
           cp -R trusted/.claude/skills "$main/skills"
@@ -80,10 +87,12 @@ jobs:
           echo "MAIN_SCRIPTS=$main/scripts" >> "$GITHUB_ENV"
           echo "MAIN_SKILLS=$main/skills" >> "$GITHUB_ENV"
           echo "schema=$schema" >> "$GITHUB_OUTPUT"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
           rm -rf trusted
 
       # Everything the agent sees besides the diff: only text by the owner and the bot.
       - name: Prepare inputs
+        if: steps.prep.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           BUILD_RESULT: ${{ needs.build.result }}
@@ -103,6 +112,7 @@ jobs:
 
       - name: Review with Claude
         id: claude
+        if: steps.prep.outputs.ready == 'true'
         uses: anthropics/claude-code-action@55f40d5a5f8e26ab89392273c9ba4aa91db07a19 # v1.0.295
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -141,6 +151,7 @@ jobs:
 
       # Fails the job when there is no valid result: the judge never acts without a review.
       - name: Post the review
+        if: steps.prep.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           STRUCTURED: ${{ steps.claude.outputs.structured_output }}

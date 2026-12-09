@@ -1,0 +1,15 @@
+# zizmor (GitHub Actions security linter) settings, used by lint.yml. Every exception says why.
+rules:
+  # Pinning policy (.github/README.md, "Why it is built this way"): third-party actions on a commit SHA;
+  # GitHub's own `actions/*` on major tags (Dependabot keeps them current).
+  unpinned-uses:
+    config:
+      policies:
+        "actions/*": ref-pin
+        "*": hash-pin
+  # workflow_run (the judge) and issue_comment (@claude) are the point of those workflows. Each gates on
+  # event, author and repository, and none checks out or runs PR code with its write token.
+  dangerous-triggers:
+    ignore:
+      - agent-judge.yml
+      - claude.yml
