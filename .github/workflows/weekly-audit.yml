@@ -1,0 +1,155 @@
+name: Weekly audit
+
+# Mondays: audit of the agent loop itself (skill `agent-audit`). A script collects the week's facts (runs,
+# PRs, what the loop merged without you, hand-offs, stuck PRs, CI on main); Claude, read-only, re-reviews
+# every PR the loop merged by itself and looks for anomalies; a script posts one summary issue (metrics
+# from the script, analysis from Claude) and one `[audit]` issue per finding, assigned to the owner.
+# Findings are issues without `approved`: add it to one to hand the fix to the loop.
+# Run it now: gh workflow run weekly-audit.yml   (add -f days=14 for a longer window)
+
+on:
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: Days to look back
+        required: false
+        type: string
+        default: "7"
+
+permissions: {}
+
+jobs:
+  collect:
+    if: contains(fromJSON('["comment","fix","merge"]'), vars.AGENT_LOOP_MODE)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+      actions: read
+    outputs:
+      activity: ${{ steps.collect.outputs.activity }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Collect the week
+        id: collect
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          DAYS: ${{ inputs.days || '7' }}
+          OUT: ${{ runner.temp }}/audit
+        run: .github/scripts/audit-collect.sh >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: audit-data-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/audit
+          retention-days: 30
+
+  analyze:
+    needs: collect
+    # A week with no loop activity posts nothing, and costs no Claude run.
+    if: needs.collect.outputs.activity != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: audit-data-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/audit
+      - name: Load main's scripts, schema and skills
+        id: prep
+        run: |
+          main="$RUNNER_TEMP/main"; rm -rf "$main"; mkdir -p "$main"
+          cp -R .github/scripts "$main/scripts"
+          cp -R .claude/skills "$main/skills"
+          chmod +x "$main"/scripts/*.sh
+          schema=$(jq -ce . .github/schemas/audit.json)
+          [[ $schema != *"'"* ]] || { echo "::error::single quote in schema"; exit 1; }
+          test -s "$main/skills/agent-audit/SKILL.md" || { echo "::error::main has no agent-audit skill"; exit 1; }
+          echo "MAIN_SCRIPTS=$main/scripts" >> "$GITHUB_ENV"
+          echo "MAIN_SKILLS=$main/skills" >> "$GITHUB_ENV"
+          echo "schema=$schema" >> "$GITHUB_OUTPUT"
+      - name: Analyze with Claude
+        id: claude
+        uses: anthropics/claude-code-action@55f40d5a5f8e26ab89392273c9ba4aa91db07a19 # v1.0.295
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Read-only token: contents: read only, so no write token is ever minted for this job.
+          github_token: ${{ github.token }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            The week's data: ${{ runner.temp }}/audit (data.json, metrics.md, pr-<n>.md, pr-<n>.diff)
+
+            Read ${{ env.MAIN_SKILLS }}/agent-audit/SKILL.md (main's skill) and follow it.
+          claude_args: |
+            --max-turns 40
+            --allowedTools "Read,Glob,Grep,Bash(git log:*),Bash(git show:*)"
+            --json-schema '${{ steps.prep.outputs.schema }}'
+      - name: Save the result
+        env:
+          STRUCTURED: ${{ steps.claude.outputs.structured_output }}
+        run: |
+          jq -e '.findings | type == "array"' <<<"$STRUCTURED" >/dev/null || { echo "::error::no valid structured output"; exit 1; }
+          printf '%s' "$STRUCTURED" > "$RUNNER_TEMP/audit.json"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: audit-result-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/audit.json
+          retention-days: 30
+      - name: Redact the transcript
+        if: always() && steps.claude.outputs.execution_file != ''
+        env:
+          EXEC_FILE: ${{ steps.claude.outputs.execution_file }}
+          REDACT_VALUES: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/transcript"
+          "$MAIN_SCRIPTS/redact.sh" "$EXEC_FILE" > "$RUNNER_TEMP/transcript/transcript.json"
+      - name: Upload the transcript
+        if: always() && steps.claude.outputs.execution_file != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: claude-transcript-audit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/transcript/transcript.json
+          retention-days: 14
+
+  publish:
+    needs: analyze
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    env:
+      REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+      RUN_LINK: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      # No model here, and main's script: it files the issues with the issues-write token.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: audit-*-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/in
+      - name: Post the audit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          in="$RUNNER_TEMP/in"
+          .github/scripts/audit-publish.sh "$in/audit-result-$GITHUB_RUN_ATTEMPT/audit.json" \
+            "$in/audit-data-$GITHUB_RUN_ATTEMPT/data.json" "$in/audit-data-$GITHUB_RUN_ATTEMPT/metrics.md"

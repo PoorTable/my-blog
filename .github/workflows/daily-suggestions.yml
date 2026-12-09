@@ -1,0 +1,141 @@
+name: Daily suggestions
+
+# Once a day Claude looks at the blog through one angle (Mon content, Tue accessibility, Wed SEO, Thu
+# performance, Fri code, Sat UX, Sun content ideas; skill `daily-suggestions`) and proposes at most two
+# small improvements. They are filed as issues labeled `suggestion` and NOT `approved`: nothing is done
+# until the owner adds `approved` (agent-issue.yml), and closing the issue dismisses it.
+# Claude gets a read-only token; the publish job (issues: write, no model) files the issues.
+# Run it now: gh workflow run daily-suggestions.yml
+
+on:
+  schedule:
+    - cron: "23 6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  suggest:
+    if: contains(fromJSON('["comment","fix","merge"]'), vars.AGENT_LOOP_MODE)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: read
+      actions: read       # count the day's Claude runs (budget)
+      id-token: write
+    outputs:
+      go: ${{ steps.collect.outputs.go }}
+    env:
+      REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+      AGENT_DAILY_CLAUDE_RUNS: ${{ vars.AGENT_DAILY_CLAUDE_RUNS }}
+      RUN_LINK: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      # Schedule and dispatch both run on the default branch: this checkout is main.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 50
+          persist-credentials: false
+
+      - name: Load main's scripts, schema and skills
+        id: prep
+        run: |
+          main="$RUNNER_TEMP/main"; rm -rf "$main"; mkdir -p "$main"
+          cp -R .github/scripts "$main/scripts"
+          cp -R .claude/skills "$main/skills"
+          chmod +x "$main"/scripts/*.sh
+          schema=$(jq -ce . .github/schemas/suggestions.json)
+          [[ $schema != *"'"* ]] || { echo "::error::single quote in schema"; exit 1; }
+          test -s "$main/skills/daily-suggestions/SKILL.md" || { echo "::error::main has no daily-suggestions skill"; exit 1; }
+          echo "MAIN_SCRIPTS=$main/scripts" >> "$GITHUB_ENV"
+          echo "MAIN_SKILLS=$main/skills" >> "$GITHUB_ENV"
+          echo "schema=$schema" >> "$GITHUB_OUTPUT"
+
+      - name: Room for more suggestions?
+        id: collect
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dir="$RUNNER_TEMP/suggest"; mkdir -p "$dir"
+          echo "SUGGEST_DIR=$dir" >> "$GITHUB_ENV"
+          OUT="$dir" "$MAIN_SCRIPTS/suggestions-collect.sh" >> "$GITHUB_OUTPUT"
+          echo "ANGLE=$(date -u +%A)" >> "$GITHUB_ENV"
+
+      - name: Suggest with Claude
+        id: claude
+        if: steps.collect.outputs.go == 'true'
+        uses: anthropics/claude-code-action@55f40d5a5f8e26ab89392273c9ba4aa91db07a19 # v1.0.295
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Read-only token: no Claude App token (which can push) in a job that reads the whole repo.
+          github_token: ${{ github.token }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            ANGLE: ${{ env.ANGLE }} (see the angles in the skill)
+            Titles not to repeat: ${{ env.SUGGEST_DIR }}/existing.md
+            Recent commits: ${{ env.SUGGEST_DIR }}/recent.md
+
+            Read ${{ env.MAIN_SKILLS }}/daily-suggestions/SKILL.md (main's skill) and follow it.
+          claude_args: |
+            --max-turns 30
+            --allowedTools "Read,Glob,Grep,Bash(git log:*),Bash(git show:*)"
+            --json-schema '${{ steps.prep.outputs.schema }}'
+
+      - name: Save the result
+        if: steps.collect.outputs.go == 'true'
+        env:
+          STRUCTURED: ${{ steps.claude.outputs.structured_output }}
+        run: |
+          jq -e '.suggestions | type == "array"' <<<"$STRUCTURED" >/dev/null || { echo "::error::no valid structured output"; exit 1; }
+          printf '%s' "$STRUCTURED" > "$SUGGEST_DIR/suggestions.json"
+
+      - name: Upload the result
+        if: steps.collect.outputs.go == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: suggestions
+          path: ${{ env.SUGGEST_DIR }}/suggestions.json
+          retention-days: 3
+
+      - name: Redact the transcript
+        if: always() && steps.claude.outputs.execution_file != ''
+        env:
+          EXEC_FILE: ${{ steps.claude.outputs.execution_file }}
+          REDACT_VALUES: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/transcript"
+          "$MAIN_SCRIPTS/redact.sh" "$EXEC_FILE" > "$RUNNER_TEMP/transcript/transcript.json"
+
+      - name: Upload the transcript
+        if: always() && steps.claude.outputs.execution_file != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: claude-transcript-suggest-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/transcript/transcript.json
+          retention-days: 14
+
+  publish:
+    needs: suggest
+    if: needs.suggest.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    env:
+      REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: suggestions
+          path: ${{ runner.temp }}/suggestions
+      # No model here, and main's script: it files the issues with the issues-write token.
+      - name: File the suggestions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/suggestions-publish.sh "$RUNNER_TEMP/suggestions/suggestions.json"

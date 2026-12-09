@@ -1,0 +1,158 @@
+name: CI
+
+# `build` runs on every PR and on main. `review` runs Claude on PRs by the owner, claude[bot] and
+# Dependabot (same-repo only) after `build`, and posts one "Claude review" comment that agent-judge.yml reads.
+# The `build` job runs PR code with a read-only token, so it can't forge the review comment.
+
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+
+  review:
+    needs: build
+    if: |
+      always() && github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !github.event.pull_request.draft &&
+      contains(fromJSON(format('["{0}","claude[bot]","dependabot[bot]"]', github.repository_owner)), github.event.pull_request.user.login)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      id-token: write
+    env:
+      REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+      PR: ${{ github.event.pull_request.number }}
+      HEAD: ${{ github.event.pull_request.head.sha }}
+      RUN_LINK: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check out main's trusted files
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          path: trusted
+          sparse-checkout: |
+            .github/scripts
+            .github/schemas
+            .claude/skills
+          persist-credentials: false
+
+      - name: Load main's scripts, schema and skills
+        id: prep
+        run: |
+          # The factory's scripts come from main. Before the PR that adds them is merged (or in a repo
+          # that doesn't have them), there is nothing to run: skip the review instead of failing.
+          if [ ! -d trusted/.github/scripts ] || [ ! -s trusted/.claude/skills/pr-review/SKILL.md ]; then
+            echo "::notice::main has no agent factory yet: review skipped"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          main="$RUNNER_TEMP/main"; rm -rf "$main"; mkdir -p "$main"
+          cp -R trusted/.github/scripts "$main/scripts"
+          cp -R trusted/.claude/skills "$main/skills"
+          chmod +x "$main"/scripts/*.sh
+          schema=$(jq -ce . trusted/.github/schemas/review.json)
+          [[ $schema != *"'"* ]] || { echo "::error::single quote in schema"; exit 1; }
+          test -s "$main/skills/pr-review/SKILL.md" || { echo "::error::main has no pr-review skill"; exit 1; }
+          echo "MAIN_SCRIPTS=$main/scripts" >> "$GITHUB_ENV"
+          echo "MAIN_SKILLS=$main/skills" >> "$GITHUB_ENV"
+          echo "schema=$schema" >> "$GITHUB_OUTPUT"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+          rm -rf trusted
+
+      # Everything the agent sees besides the diff: only text by the owner and the bot.
+      - name: Prepare inputs
+        if: steps.prep.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RESULT: ${{ needs.build.result }}
+        run: |
+          # shellcheck source=/dev/null
+          source "$MAIN_SCRIPTS/lib.sh"
+          dir="$RUNNER_TEMP/review"; mkdir -p "$dir"
+          echo "REVIEW_DIR=$dir" >> "$GITHUB_ENV"
+          printf 'build: %s\nrun: %s\n' "$BUILD_RESULT" "$RUN_LINK" > "$dir/ci.txt"
+          marker_comment "$PR" '<!-- claude-pr-review -->' | jq -r '.body // ""' | sed '/^<!-- review-result /d' > "$dir/previous.md"
+          {
+            gh api --paginate "repos/$REPO/pulls/$PR/reviews" \
+              --jq ".[] | select(.user.login == \"$OWNER\" and .state == \"CHANGES_REQUESTED\" and (.body // \"\") != \"\") | \"### Request changes (\(.submitted_at))\n\(.body)\n\""
+            gh api --paginate "repos/$REPO/issues/$PR/comments" \
+              --jq ".[] | select(.user.login == \"$OWNER\") | \"### Comment (\(.created_at))\n\(.body)\n\""
+          } > "$dir/owner.md"
+
+      - name: Review with Claude
+        id: claude
+        if: steps.prep.outputs.ready == 'true'
+        uses: anthropics/claude-code-action@55f40d5a5f8e26ab89392273c9ba4aa91db07a19 # v1.0.295
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # This job's own read/write token, so no Claude App token (which can push) exists in the job
+          # that reads the most untrusted text.
+          github_token: ${{ github.token }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ env.PR }}  HEAD: ${{ env.HEAD }}
+            CI results: ${{ env.REVIEW_DIR }}/ci.txt
+            Your previous summary for this PR (empty on the first review): ${{ env.REVIEW_DIR }}/previous.md
+            The owner's latest "Request changes" and comments: ${{ env.REVIEW_DIR }}/owner.md
+
+            Read ${{ env.MAIN_SKILLS }}/pr-review/SKILL.md (main's pr-review skill) and follow it.
+          claude_args: |
+            --max-turns 30
+            --allowedTools "Read,Glob,Grep,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(git show:*),Bash(git diff:*),Bash(git log:*)"
+            --json-schema '${{ steps.prep.outputs.schema }}'
+
+      - name: Redact the transcript
+        if: always() && steps.claude.outputs.execution_file != ''
+        env:
+          EXEC_FILE: ${{ steps.claude.outputs.execution_file }}
+          REDACT_VALUES: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/transcript"
+          "$MAIN_SCRIPTS/redact.sh" "$EXEC_FILE" > "$RUNNER_TEMP/transcript/transcript.json"
+
+      - name: Upload the transcript
+        if: always() && steps.claude.outputs.execution_file != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: claude-transcript-review-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/transcript/transcript.json
+          retention-days: 14
+
+      # Fails the job when there is no valid result: the judge never acts without a review.
+      - name: Post the review
+        if: steps.prep.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STRUCTURED: ${{ steps.claude.outputs.structured_output }}
+        run: '"$MAIN_SCRIPTS/review-post.sh"'
