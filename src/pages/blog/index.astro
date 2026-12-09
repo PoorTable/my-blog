@@ -10,6 +10,9 @@ import { SITE_DESCRIPTION, SITE_TITLE } from '../../consts';
 const posts = (await getCollection('blog')).sort(
 	(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
 );
+
+const readingTime = (body = '') =>
+	Math.max(1, Math.round(body.split(/\s+/).filter(Boolean).length / 200));
 ---
 
 <!doctype html>
@@ -58,12 +61,14 @@ const posts = (await getCollection('blog')).sort(
 				color: rgb(var(--black));
 				line-height: 1;
 			}
-			.date {
+			.date,
+			.reading-time {
 				margin: 0;
 				color: rgb(var(--gray));
 			}
 			ul li a:hover h4,
-			ul li a:hover .date {
+			ul li a:hover .date,
+			ul li a:hover .reading-time {
 				color: rgb(var(--accent));
 			}
 			ul a:hover img {
@@ -101,6 +106,7 @@ const posts = (await getCollection('blog')).sort(
 								<p class="date">
 									<FormattedDate date={post.data.pubDate} />
 								</p>
+								<p class="reading-time">{readingTime(post.body)} min read</p>
 							</a>
 						</li>
 					))}
