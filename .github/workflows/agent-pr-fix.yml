@@ -165,7 +165,7 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # The judge dispatches this workflow with GITHUB_TOKEN, so the actor is github-actions[bot].
-          allowed_bots: "github-actions[bot]"
+          allowed_bots: "claude,github-actions[bot]"
           prompt: |
             REPO: ${{ github.repository }}
             PR NUMBER: ${{ env.PR }}  BRANCH: ${{ steps.gate.outputs.branch }} (checked out)
