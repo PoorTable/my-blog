@@ -2,7 +2,7 @@
 
 GitHub issues in, reviewed pull requests out. Claude does the work in GitHub Actions; **nothing runs
 until the owner approves it**, and what happens after that is bounded by a mode, caps and rules.
-**To set it up, follow [SETUP.md](SETUP.md).** Adapted from [deniotokiari/github-contribution-calendar](https://github.com/deniotokiari/github-contribution-calendar).
+**To set it up, follow [SETUP.md](SETUP.md).** 
 
 ```
 issue ── owner adds `approved` ──▶ agent-issue ──▶ PR (claude/issue-<n>, label `agent`)
