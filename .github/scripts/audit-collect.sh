@@ -47,7 +47,6 @@ bot_prs=$(jq '[.[] | select(.author == "claude[bot]")]' <<<"$prs")
 merged_all=$(jq '[.[] | select(.mergedAt != null)] | length' <<<"$bot_prs")
 merged_loop=$(jq 'length' <<<"$loop_merged")
 closed_unmerged=$(jq '[.[] | select(.state == "CLOSED" and .mergedAt == null)] | length' <<<"$bot_prs")
-agent_runs=$(jq '[.[] | select(.name | test("^Agent|^Claude Code|^CI$"))] | length' <<<"$runs")
 activity=$(( $(jq length <<<"$prs") + $(jq '[.[] | select(.name | startswith("Agent"))] | length' <<<"$runs") ))
 
 jq -n --arg from "$from" --arg to "$to" --argjson activity "$activity" --argjson by_workflow "$by_workflow" \

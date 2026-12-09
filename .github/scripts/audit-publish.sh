@@ -26,6 +26,7 @@ while IFS= read -r f; do
   if [ -n "$existing" ]; then
     act gh issue comment "$existing" -R "$REPO" --body "Seen again in the audit for $from – $to. [Run](${RUN_LINK:-})"
   else
+    # shellcheck disable=SC2016  # the backticks are markdown, not command substitution
     fbody=$(printf '<!-- audit-id %s -->\n**Severity: %s**\n\n%s\n\n---\n_Filed by the weekly audit (%s – %s). Add `approved` to have the agent fix it; close to dismiss._' \
       "$id" "$(jq -r .severity <<<"$f")" "$(jq -r .body <<<"$f")" "$from" "$to")
     act gh issue create -R "$REPO" --title "[audit] $(jq -r .title <<<"$f")" --body "$fbody" --label agent-audit --assignee "$OWNER"

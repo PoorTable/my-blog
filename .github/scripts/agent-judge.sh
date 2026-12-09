@@ -105,6 +105,7 @@ rounds=$(grep -c '^fix-round-' <<<"$labels" || true)
 
 facts="CI build: **$build** · review: **$review** · risk: **$risk** ($risk_why) · open findings: **$open_findings** · mergeable: **$mergeable** ($state) · fix rounds: $rounds/$ROUND_CAP"
 decide() { # $1 decision (one line), $2 detail
+  # shellcheck disable=SC2016  # the backticks are markdown, not command substitution
   upsert_comment "$PR" "$MARK" "$(printf '%s\n<!-- head %s -->\n**Agent judge** (mode `%s`): %s\n\n%s\n\n%s' "$MARK" "$head" "$MODE" "$1" "$facts" "${2:-}")"
   echo "Decision: $1"
 }

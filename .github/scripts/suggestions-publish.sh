@@ -19,6 +19,7 @@ while IFS= read -r s; do
   if [ -z "$key" ] || grep -qxF "$key" <<<"$known"; then
     echo "Skipping duplicate or empty title: $title"; continue
   fi
+  # shellcheck disable=SC2016  # the backticks are markdown, not command substitution
   body=$(printf '%s\n\n---\n_Filed by the daily suggestions run (%s). Add the `approved` label to have the agent do this; close the issue to dismiss it._' \
     "$(jq -r .body <<<"$s")" "$(jq -r .kind <<<"$s")")
   act gh issue create -R "$REPO" --title "$title" --body "$body" --label suggestion --assignee "$OWNER"
