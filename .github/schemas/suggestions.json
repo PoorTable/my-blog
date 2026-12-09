@@ -1,0 +1,1 @@
+{"type":"object","properties":{"suggestions":{"type":"array","items":{"type":"object","properties":{"kind":{"type":"string","enum":["content","a11y","seo","perf","code","ux","idea"]},"title":{"type":"string"},"body":{"type":"string"}},"required":["kind","title","body"]}},"note":{"type":"string"}},"required":["suggestions","note"]}

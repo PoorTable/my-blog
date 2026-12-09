@@ -1,0 +1,62 @@
+name: Agent judge
+
+# Agent loop, step 3: decide what happens to a PR once CI and the review finished: merge it, start a
+# fix round, or hand it to the owner (rules, no model: .github/scripts/agent-judge.sh). Runs from main
+# via workflow_run, never from the PR. Also on manual dispatch:
+#   gh workflow run agent-judge.yml -f pr=<n>   (add -f force=true to decide again on the same head)
+
+on:
+  workflow_run:
+    workflows: [ CI ]
+    types: [ completed ]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: PR number
+        required: true
+        type: string
+      force:
+        description: Decide again even if the judge already decided on this head
+        required: false
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  judge:
+    if: |
+      contains(fromJSON('["comment","fix","merge"]'), vars.AGENT_LOOP_MODE) &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.event == 'pull_request' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
+    concurrency:
+      group: agent-judge-${{ inputs.pr || github.event.workflow_run.pull_requests[0].number || github.run_id }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      actions: write   # re-run failed jobs, dispatch agent-pr-fix.yml
+    env:
+      REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+      MODE: ${{ vars.AGENT_LOOP_MODE }}
+      AGENT_DAILY_CLAUDE_RUNS: ${{ vars.AGENT_DAILY_CLAUDE_RUNS }}
+      PR: ${{ inputs.pr || github.event.workflow_run.pull_requests[0].number }}
+      FORCE: ${{ inputs.force || 'false' }}
+      RUN_LINK: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      # workflow_run and dispatch both run on the default branch: these scripts are main's.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Judge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MERGE_TOKEN: ${{ secrets.MERGE_TOKEN }}
+        run: |
+          [[ $PR =~ ^[0-9]+$ ]] || { echo "No PR for this run (fork or push): nothing to judge."; exit 0; }
+          .github/scripts/agent-judge.sh "$PR"

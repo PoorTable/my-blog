@@ -1,0 +1,1 @@
+{"type":"object","properties":{"summary":{"type":"string"},"needs_human":{"type":"boolean"},"reason":{"type":"string"}},"required":["summary","needs_human","reason"]}

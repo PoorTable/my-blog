@@ -1,0 +1,213 @@
+name: Agent PR fix
+
+# Agent loop, step 4: fix an in-scope PR in place: open review findings, failed CI, conflicts.
+# Started by agent-judge.yml (one round, counted by fix-round-N labels) or, through agent-events.yml,
+# by the owner submitting "Request changes" (reason=owner-review: not a round, also clears needs-human),
+# or by hand: gh workflow run agent-pr-fix.yml -f pr=<n>. Only workflow_dispatch starts it, so this job
+# always runs as it is on main. Claude pushes with the Claude App token, so CI, review and judge run again.
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: PR number
+        required: true
+        type: string
+      reason:
+        description: judge (a fix round), owner-review or manual
+        required: false
+        type: string
+        default: manual
+      sha:
+        description: Head SHA the request was made for; skipped if the PR has moved on
+        required: false
+        type: string
+        default: ""
+
+concurrency:
+  group: agent-pr-fix-${{ inputs.pr }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  fix:
+    if: contains(fromJSON('["fix","merge"]'), vars.AGENT_LOOP_MODE)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: read
+      id-token: write
+    # GH_TOKEN is set only on the steps that call gh, not here: the Claude step runs git and npm on the
+    # PR's code, which can run any command, and claude-code-action brings its own push token.
+    env:
+      REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+      AGENT_DAILY_CLAUDE_RUNS: ${{ vars.AGENT_DAILY_CLAUDE_RUNS }}
+      PR: ${{ inputs.pr }}
+      REASON: ${{ inputs.reason }}
+      EXPECTED_SHA: ${{ inputs.sha }}
+      RUN_LINK: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      # Main's scripts, schema and skills, never the PR's. A dispatch runs on the default branch, so
+      # this checkout is main; the PR branch is checked out after the copy.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Load main's scripts, schema and skills
+        id: prep
+        run: |
+          main="$RUNNER_TEMP/main"; rm -rf "$main"; mkdir -p "$main"
+          cp -R .github/scripts "$main/scripts"
+          cp -R .claude/skills "$main/skills"
+          chmod +x "$main"/scripts/*.sh
+          schema=$(jq -ce . .github/schemas/fix.json)
+          [[ $schema != *"'"* ]] || { echo "::error::single quote in schema"; exit 1; }
+          test -s "$main/skills/pr-fix/SKILL.md" || { echo "::error::main has no pr-fix skill"; exit 1; }
+          echo "MAIN_SCRIPTS=$main/scripts" >> "$GITHUB_ENV"
+          echo "MAIN_SKILLS=$main/skills" >> "$GITHUB_ENV"
+          echo "schema=$schema" >> "$GITHUB_OUTPUT"
+
+      - name: Check the PR
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          stop() { echo "Skipping: $*"; echo "go=false" >> "$GITHUB_OUTPUT"; exit 0; }
+          [[ $PR =~ ^[0-9]+$ ]] || { echo "::error::pr input is not a number"; exit 1; }
+          case "$REASON" in judge|owner-review|manual) ;; *) stop "unknown reason '$REASON'" ;; esac
+          pr_json=$(gh api "repos/$REPO/pulls/$PR")
+          author=$(jq -r .user.login <<<"$pr_json")
+          head=$(jq -r .head.sha <<<"$pr_json")
+          labels=$(jq -r '.labels[].name' <<<"$pr_json")
+          [ "$(jq -r .state <<<"$pr_json")" = open ] || stop "PR is closed"
+          [ "$(jq -r '.head.repo.full_name // ""' <<<"$pr_json")" = "$REPO" ] || stop "fork PR"
+          case "$author" in "$OWNER"|claude\[bot\]|dependabot\[bot\]) ;; *) stop "author $author is out of scope" ;; esac
+          grep -qx hold <<<"$labels" && stop "labeled hold"
+          if [ "$REASON" = owner-review ]; then
+            # The owner is asking explicitly: bypasses the round cap and needs-human.
+            gh api -X DELETE "repos/$REPO/issues/$PR/labels/needs-human" >/dev/null 2>&1 || true
+          else
+            if [ "$REASON" = judge ]; then grep -qx needs-human <<<"$labels" && stop "labeled needs-human"; fi
+            [ -z "$EXPECTED_SHA" ] || [ "$EXPECTED_SHA" = "$head" ] || stop "PR moved from ${EXPECTED_SHA:0:7} to ${head:0:7}; the new head gets its own review"
+          fi
+          # Daily Claude budget: judge rounds only. The owner's own requests always run.
+          # shellcheck source=/dev/null
+          source "$MAIN_SCRIPTS/lib.sh"
+          if [ "$REASON" = judge ] && over_budget; then
+            handoff "$PR" "The fix agent was not started: the daily Claude budget (\`AGENT_DAILY_CLAUDE_RUNS\`, default 20 runs in 24 h) is used up."
+            stop "daily Claude budget used: handed off"
+          fi
+          {
+            echo "go=true"
+            echo "branch=$(jq -r .head.ref <<<"$pr_json")"
+            echo "head=$head"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Check out the PR branch
+        if: steps.gate.outputs.go == 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.gate.outputs.branch }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Everything the agent sees is prepared here; it has no gh access. Only text by the owner,
+      # claude[bot] and github-actions[bot] is included.
+      - name: Prepare inputs
+        if: steps.gate.outputs.go == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD: ${{ steps.gate.outputs.head }}
+        run: |
+          # shellcheck source=/dev/null
+          source "$MAIN_SCRIPTS/lib.sh"
+          dir="$RUNNER_TEMP/fix"; mkdir -p "$dir"
+          echo "FIX_DIR=$dir" >> "$GITHUB_ENV"
+          # Findings: the review result for this head (github-actions[bot] comment), else none.
+          echo '[]' > "$dir/findings.json"
+          line=$(marker_comment "$PR" '<!-- claude-pr-review -->' | jq -r '.body // ""' \
+            | sed -n 's/^<!-- review-result \([0-9a-f]\{40\}\) \([A-Za-z0-9+\/=]*\) -->$/\1 \2/p' | head -n1)
+          if [ "${line%% *}" = "$HEAD" ]; then base64 -d <<<"${line#* }" | jq '.findings' > "$dir/findings.json"; fi
+          {
+            gh api --paginate "repos/$REPO/pulls/$PR/reviews" \
+              --jq ".[] | select(.user.login == \"$OWNER\" and (.body // \"\") != \"\") | \"### Review (\(.state), \(.submitted_at))\n\(.body)\n\""
+            gh api --paginate "repos/$REPO/issues/$PR/comments" \
+              --jq ".[] | select(.user.login == \"$OWNER\") | \"### Comment (\(.created_at))\n\(.body)\n\""
+          } > "$dir/owner.md"
+          run=$(ci_run_for_sha "$HEAD")
+          : > "$dir/ci.txt"; : > "$dir/failed.log"
+          if [ -n "$run" ]; then
+            run_id=$(jq -r .id <<<"$run")
+            ci_jobs "$run_id" | jq -r '.[] | "\(.name): \(.conclusion // .status)"' > "$dir/ci.txt"
+            if grep -qvE ': success$' "$dir/ci.txt"; then
+              gh run view "$run_id" -R "$REPO" --log-failed | tail -c 200000 > "$dir/failed.log" || true
+            fi
+          fi
+          gh api "repos/$REPO/pulls/$PR" --jq '"mergeable: \(.mergeable)"' > "$dir/merge.txt"
+          echo "findings: $(jq length "$dir/findings.json")"; cat "$dir/ci.txt" "$dir/merge.txt"
+
+      - name: Set up Node
+        if: steps.gate.outputs.go == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Fix with Claude
+        id: claude
+        if: steps.gate.outputs.go == 'true'
+        uses: anthropics/claude-code-action@55f40d5a5f8e26ab89392273c9ba4aa91db07a19 # v1.0.295
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # The judge dispatches this workflow with GITHUB_TOKEN, so the actor is github-actions[bot].
+          allowed_bots: "github-actions[bot]"
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ env.PR }}  BRANCH: ${{ steps.gate.outputs.branch }} (checked out)
+            ASKED BY: ${{ env.REASON }}
+            Open review findings: ${{ env.FIX_DIR }}/findings.json
+            Owner's reviews and comments on the PR: ${{ env.FIX_DIR }}/owner.md
+            CI on the head commit: ${{ env.FIX_DIR }}/ci.txt
+            Failed CI log (empty when CI passed): ${{ env.FIX_DIR }}/failed.log
+            Merge state (mergeable: false means a conflict with main): ${{ env.FIX_DIR }}/merge.txt
+
+            Read ${{ env.MAIN_SKILLS }}/pr-fix/SKILL.md (main's pr-fix skill) and follow it.
+          # --setting-sources user: the checkout is the PR's branch, and a dispatch run gets no restore
+          # of project .claude/ from base, so project hooks, skills and settings would come from the PR.
+          claude_args: |
+            --setting-sources user
+            --max-turns 60
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git:*),Bash(npm ci),Bash(npm run build)"
+            --json-schema '${{ steps.prep.outputs.schema }}'
+
+      - name: Redact the transcript
+        if: always() && steps.claude.outputs.execution_file != ''
+        env:
+          EXEC_FILE: ${{ steps.claude.outputs.execution_file }}
+          REDACT_VALUES: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/transcript"
+          "$MAIN_SCRIPTS/redact.sh" "$EXEC_FILE" > "$RUNNER_TEMP/transcript/transcript.json"
+
+      - name: Upload the transcript
+        if: always() && steps.claude.outputs.execution_file != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: claude-transcript-fix-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/transcript/transcript.json
+          retention-days: 14
+
+      # Every run ends in a push or a hand-off, never in silence.
+      - name: Post the outcome
+        if: always() && steps.gate.outputs.go == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STRUCTURED: ${{ steps.claude.outputs.structured_output }}
+          CLAUDE_OUTCOME: ${{ steps.claude.outcome }}
+          START: ${{ steps.gate.outputs.head }}
+        run: '"$MAIN_SCRIPTS/pr-fix-finish.sh"'

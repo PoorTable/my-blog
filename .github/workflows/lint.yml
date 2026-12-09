@@ -1,0 +1,38 @@
+name: Lint automation
+
+# Lints the automation itself: actionlint (with shellcheck on run: blocks), zizmor (Actions security
+# audit), shellcheck on the scripts, schema JSON. Runs when .github/ changes. Not a required check.
+
+on:
+  pull_request:
+    paths: [ ".github/**", ".claude/**" ]
+  push:
+    branches: [ main ]
+    paths: [ ".github/**", ".claude/**" ]
+
+permissions: {}
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: actionlint
+        run: |
+          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12
+          ./actionlint -color
+      - name: zizmor
+        run: pipx run zizmor==1.33.1 --min-severity medium .github
+      - name: shellcheck
+        run: shellcheck --shell=bash .github/scripts/*.sh
+      - name: Schemas are valid JSON without single quotes (they go inside '...' in claude_args)
+        run: |
+          for f in .github/schemas/*.json; do
+            jq -e . "$f" >/dev/null
+            ! grep -q "'" "$f" || { echo "::error file=$f::single quote in schema"; exit 1; }
+          done
