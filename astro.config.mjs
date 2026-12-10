@@ -6,7 +6,8 @@ import { defineConfig, fontProviders } from 'astro/config';
 
 // https://astro.build/config
 export default defineConfig({
-	site: 'https://example.com',
+	// Set SITE_URL (a build variable on the host) once the blog has its own domain.
+	site: process.env.SITE_URL ?? 'https://my-blog.pages.dev',
 	integrations: [mdx(), sitemap()],
 	fonts: [
 		{
