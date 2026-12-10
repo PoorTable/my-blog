@@ -122,6 +122,21 @@ gh workflow run weekly-audit.yml -R PoorTable/my-blog
 Even in `merge` mode PRs that touch `.github/`, `.claude/`, `package*.json`, `astro.config.*`, `CLAUDE.md`,
 `AGENTS.md`, or more than 300 changed lines outside posts always wait for you.
 
+## 10. Host the blog on Cloudflare Pages
+
+The blog is a static site, so any static host works. Cloudflare Pages is free, has no bandwidth limit and gives every PR its own preview URL, which makes approving agent PRs much easier.
+
+1. Sign in at <https://dash.cloudflare.com> and open **Workers & Pages**, then **Create**, then the **Pages** tab, then **Connect to Git**.
+2. Authorize Cloudflare for GitHub and select only `PoorTable/my-blog`.
+3. Build settings: **Framework preset** Astro, **Build command** `npm run build`, **Build output directory** `dist`, **Production branch** `main`. The Node version comes from `.node-version`.
+4. Save and deploy. The first build takes a minute or two and gives you `https://<project-name>.pages.dev`.
+5. If the project name is not `my-blog`, set the real address so the RSS feed, sitemap and canonical URLs are right: in the Pages project, **Settings**, **Variables and Secrets**, add `SITE_URL` = `https://<project-name>.pages.dev` (for production and preview), then redeploy.
+6. Every PR now gets a preview link. Cloudflare posts it as a comment on the PR, so open it before you merge an agent PR.
+
+Later, with your own domain: **Custom domains** in the Pages project, then change `SITE_URL` to `https://yourdomain.com`. Ad networks such as AdSense generally want your own domain, not `pages.dev`.
+
+Keep Cloudflare credentials out of the agent loop: this setup needs no deploy token in GitHub at all, because Cloudflare pulls the code itself.
+
 ## Everyday use
 
 | You want to | Do this |
