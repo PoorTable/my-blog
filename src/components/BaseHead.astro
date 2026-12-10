@@ -52,5 +52,8 @@ const { title, description, image = FallbackImage, type = 'website' } = Astro.pr
 
 <!-- Twitter -->
 <meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={new URL(image.src, Astro.url)} />
 
 <Analytics />
