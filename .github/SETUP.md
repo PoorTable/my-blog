@@ -122,20 +122,19 @@ gh workflow run weekly-audit.yml -R PoorTable/my-blog
 Even in `merge` mode PRs that touch `.github/`, `.claude/`, `package*.json`, `astro.config.*`, `CLAUDE.md`,
 `AGENTS.md`, or more than 300 changed lines outside posts always wait for you.
 
-## 10. Host the blog on Cloudflare Pages
+## 10. Host the blog on Cloudflare
 
-The blog is a static site, so any static host works. Cloudflare Pages is free, has no bandwidth limit and gives every PR its own preview URL, which makes approving agent PRs much easier.
+The blog is a static site. Cloudflare is free, has no bandwidth limit and gives every PR its own preview URL, which makes approving agent PRs much easier. `wrangler.jsonc` in the repo tells Cloudflare to publish `dist/`.
 
-1. Sign in at <https://dash.cloudflare.com> and open **Workers & Pages**, then **Create**, then the **Pages** tab, then **Connect to Git**.
-2. Authorize Cloudflare for GitHub and select only `PoorTable/my-blog`.
-3. Build settings: **Framework preset** Astro, **Build command** `npm run build`, **Build output directory** `dist`, **Production branch** `main`. The Node version comes from `.node-version`.
-4. Save and deploy. The first build takes a minute or two and gives you `https://<project-name>.pages.dev`.
-5. If the project name is not `my-blog`, set the real address so the RSS feed, sitemap and canonical URLs are right: in the Pages project, **Settings**, **Variables and Secrets**, add `SITE_URL` = `https://<project-name>.pages.dev` (for production and preview), then redeploy.
-6. Every PR now gets a preview link. Cloudflare posts it as a comment on the PR, so open it before you merge an agent PR.
+1. Sign in at <https://dash.cloudflare.com>, open **Workers & Pages**, then **Create**, and import the repository `PoorTable/my-blog` (authorize GitHub for that one repo only).
+2. Project name `my-blog` (it must match `name` in `wrangler.jsonc`), build command `npm run build`, deploy command `npx wrangler deploy`. Leave the preview command and **Enable Preview builds** as they are. The Node version comes from `.node-version`.
+3. Deploy. The first build takes a minute or two and gives you `https://my-blog.<your-subdomain>.workers.dev`.
+4. Set the real address so the RSS feed, sitemap and canonical URLs are right: in the project, **Settings**, **Variables and secrets**, add the build variable `SITE_URL` = that address, then redeploy.
+5. Every PR now gets a preview link. Open it before you merge an agent PR.
 
-Later, with your own domain: **Custom domains** in the Pages project, then change `SITE_URL` to `https://yourdomain.com`. Ad networks such as AdSense generally want your own domain, not `pages.dev`.
+Later, with your own domain: **Settings**, **Domains & Routes**, add the domain, then change `SITE_URL` to `https://yourdomain.com`. Ad networks such as AdSense generally want your own domain.
 
-Keep Cloudflare credentials out of the agent loop: this setup needs no deploy token in GitHub at all, because Cloudflare pulls the code itself.
+Cloudflare pulls the code itself, so no Cloudflare token goes into GitHub and the agent workflows never touch your hosting account.
 
 ## Everyday use
 
