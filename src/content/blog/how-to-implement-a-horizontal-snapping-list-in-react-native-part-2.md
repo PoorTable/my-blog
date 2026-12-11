@@ -8,12 +8,12 @@ In my [previous article](/blog/how-i-tried-to-implement-horizontal-snapping-list
 
 This time I will show You how it can be used, and modified, I hope You will enjoy it! Let's get it started.
 
-### What I’ll try to implement?
+## What I’ll try to implement?
 
 The idea is pretty simple — implement a slider, which won’t scroll the whole screen, but only the ‘sliding’ part, and it will affect the content of the screen.  
 In my case — the sliding part will be an image, and the constant part — is more interesting, with the title of the image.
 
-### Step 1 — Change the data structure
+## Step 1 — Change the data structure
 
 In the main file (In my case App.js) I will modify the structure of the data constant, now it contains the image URL, title, and id:
 
@@ -62,11 +62,11 @@ const renderItem = ({ item }) => {
 
 (Styles I’ll provide a little bit later in this article)
 
-### Step 2 — move Slider into a separate component
+## Step 2 — move Slider into a separate component
 
 Let’s create a simple structure of files:
 
-```jsx
+```
 -src
 --components
 ---horizontalSlider.js
@@ -117,7 +117,7 @@ export const App = () => {
 };
 ```
 
-### And the styles for the first two steps are:
+## And the styles for the first two steps are:
 
 ```jsx
 const styles = StyleSheet.create({
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
 });
 ```
 
-### Step 3 — Implement tracking of the active item:
+## Step 3 — Implement tracking of the active item:
 
 Now we are diving deeper, and start work on the *most interesting* part of this article
 
@@ -200,11 +200,11 @@ export const HorizontalSlider = ({
 **Why** the info?.viewableItems[0]?.item validation is needed?   
 The reason for this validation is hidden in the FlatList onViewableItemsChanged callback invocation process — it can be called when scrolling stopped on half of the items and the info.viewableItems is equal to null.
 
-### Step 4 — See the result
+## Step 4 — See the result
 
-![](https://cdn-images-1.medium.com/max/390/1*YdCStYLsRLzceKMQbVFBZQ.gif)
+![The finished slider: an image with its title above and below, changing as you swipe](https://cdn-images-1.medium.com/max/390/1*YdCStYLsRLzceKMQbVFBZQ.gif)
 
-### Conclusion
+## Conclusion
 
 This is my second article, and I hope this article will be more helpful than the first one, and I hope someone will use it.  
 Please, feel free to send feedback and share this article.

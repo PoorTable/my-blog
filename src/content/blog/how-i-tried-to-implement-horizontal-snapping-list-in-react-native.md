@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
 });
 ```
 
-### How make it snap to center every item?
+## How make it snap to center every item?
 
 To make it clear I should say, that it’s just React Native props. Just a common props, nothing special, we should add snapToInterval snapToAlignment and decelerationRate props, how it should look in code:
 
@@ -92,7 +92,7 @@ And there is an example of how it looks in application:
 
 ![snapping FlatList](https://cdn-images-1.medium.com/max/352/1*FA6VhyMeTqoH8qDT-Av8ZQ.gif)
 
-### Conclusion
+## Conclusion
 
 That’s my first article, and I tried to make it understandable and useful for everyone, I hope this article will be useful for someone, who faced the same problem.
 
