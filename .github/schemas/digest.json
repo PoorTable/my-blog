@@ -1,0 +1,1 @@
+{"type":"object","properties":{"skip":{"type":"boolean"},"note":{"type":"string"},"title":{"type":"string"},"description":{"type":"string"},"body":{"type":"string"},"sources":{"type":"array","items":{"type":"object","properties":{"title":{"type":"string"},"url":{"type":"string"}},"required":["title","url"]}}},"required":["skip","note","title","description","body","sources"]}

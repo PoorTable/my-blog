@@ -136,6 +136,22 @@ Later, with your own domain: **Settings**, **Domains & Routes**, add the domain,
 
 Cloudflare pulls the code itself, so no Cloudflare token goes into GitHub and the agent workflows never touch your hosting account.
 
+## 11. Daily mobile digest
+
+`daily-digest.yml` opens a pull request each morning with an article about the last 24 hours in iOS, Android and React Native. You merge the ones you like.
+
+1. Let Actions open pull requests: repo **Settings**, **Actions**, **General**, **Workflow permissions**, tick **Allow GitHub Actions to create and approve pull requests**, Save.
+2. Create the `digest` label (safe to rerun):
+   ```bash
+   .github/scripts/create-labels.sh PoorTable/my-blog
+   ```
+3. Try it:
+   ```bash
+   gh workflow run daily-digest.yml -R PoorTable/my-blog
+   ```
+   After a few minutes a PR "content: daily digest ..." appears. Open its Cloudflare preview, read it, check the sources, then merge or close.
+4. To pause it: `gh variable set DIGEST_ENABLED --body false -R PoorTable/my-blog`.
+
 ## Everyday use
 
 | You want to | Do this |
