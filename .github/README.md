@@ -30,6 +30,7 @@ PR ──▶ CI: build + Claude review ──▶ agent-judge ──▶ merge │
 | `agent-events.yml` | Owner removes `hold`/`needs-human`, or submits "Request changes" | Only dispatches the judge / the fix agent, so jobs with secrets run from `main` |
 | `daily-suggestions.yml` | Daily 06:23 UTC, or manual | Claude looks at the blog through one angle a day and files at most 2 small improvements as issues labeled `suggestion` (skill `daily-suggestions`). **They are not approved**: nothing happens until you add `approved` |
 | `daily-digest.yml` | Daily 05:11 UTC, or manual | Claude researches the last 24 h in iOS, Android and React Native / Expo (news, newsletters, podcasts, hyped projects; skill `daily-digest`) and writes one short article. A script checks it and opens a PR labeled `digest`; **nothing is published until you merge** |
+| `daily-ai-digest.yml` | Daily 05:37 UTC, or manual | Same pipeline as the mobile digest, for AI: model and tool releases, hot articles, research with practical impact, new ideas, hyped projects (skill `daily-ai-digest`). PR labeled `digest`, files `ai-digest-YYYY-MM-DD.md` |
 | `weekly-audit.yml` | Mondays 05:41 UTC, or manual | Audit of the loop itself (skill `agent-audit`): a script collects the week's facts, Claude re-reviews every PR the loop merged without you and looks for anomalies, a script posts a summary issue and one `[audit]` issue per finding |
 | `claude.yml` | `@claude` in an issue, PR or review, by someone with write access | Ad-hoc help: answers, investigates or opens a PR; can't merge |
 | `lint.yml` | Changes under `.github/` or `.claude/` | actionlint, zizmor, shellcheck, schema check |
@@ -104,6 +105,10 @@ You read it and merge, or close it. Guards: one per day (a second needs `force`)
 applies, and fewer than three verified items means no post. Turn it off with the repo variable
 `DIGEST_ENABLED=false`. Needs the setting "Allow GitHub Actions to create and approve pull requests".
 Run one now: `gh workflow run daily-digest.yml`.
+
+`daily-ai-digest.yml` is the same pipeline with its own skill (`daily-ai-digest`), schedule (05:37 UTC), files
+(`ai-digest-YYYY-MM-DD.md`) and off switch (`AI_DIGEST_ENABLED=false`). Both share `digest-collect.sh`,
+`digest-publish.sh`, the schema and the daily Claude budget; `DIGEST_SLUG` and `DIGEST_NAME` tell them apart.
 
 ## Weekly audit
 

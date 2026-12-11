@@ -1,0 +1,164 @@
+name: Daily AI digest
+
+# Once a day Claude researches the last 24 hours in AI (model and tool releases, hot articles, research with
+# practical impact, new ideas, hyped projects; skill `daily-ai-digest`) and writes one short article. Same
+# design as daily-digest.yml: the article becomes a pull request, nothing is published until the owner
+# merges it, and the research job is boxed in (read-only token, no shell, JSON-only output).
+# Run it now: gh workflow run daily-ai-digest.yml   (add -f force=true to write a second one today)
+
+on:
+  schedule:
+    - cron: "37 5 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Write a digest even if one exists for today"
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: daily-ai-digest
+  cancel-in-progress: false
+
+jobs:
+  research:
+    if: contains(fromJSON('["comment","fix","merge"]'), vars.AGENT_LOOP_MODE) && vars.AI_DIGEST_ENABLED != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read       # count the day's Claude runs (budget)
+      id-token: write
+    outputs:
+      go: ${{ steps.collect.outputs.go }}
+    env:
+      REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+      AGENT_DAILY_CLAUDE_RUNS: ${{ vars.AGENT_DAILY_CLAUDE_RUNS }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Load main's scripts, schema and skills
+        id: prep
+        run: |
+          main="$RUNNER_TEMP/main"; rm -rf "$main"; mkdir -p "$main"
+          cp -R .github/scripts "$main/scripts"
+          cp -R .claude/skills "$main/skills"
+          chmod +x "$main"/scripts/*.sh
+          schema=$(jq -ce . .github/schemas/digest.json)
+          [[ $schema != *"'"* ]] || { echo "::error::single quote in schema"; exit 1; }
+          test -s "$main/skills/daily-ai-digest/SKILL.md" || { echo "::error::main has no daily-ai-digest skill"; exit 1; }
+          {
+            echo "MAIN_SCRIPTS=$main/scripts"
+            echo "MAIN_SKILLS=$main/skills"
+          } >> "$GITHUB_ENV"
+          {
+            echo "schema=$schema"
+            echo "today=$(date -u +%F)"
+            echo "since=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%MZ)"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Anything to do today?
+        id: collect
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.force }}
+          DIGEST_SLUG: ai-digest
+        run: |
+          "$MAIN_SCRIPTS/digest-collect.sh" >> "$GITHUB_OUTPUT"
+
+      - name: Research and write with Claude
+        id: claude
+        if: steps.collect.outputs.go == 'true'
+        uses: anthropics/claude-code-action@55f40d5a5f8e26ab89392273c9ba4aa91db07a19 # v1.0.295
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          prompt: |
+            TODAY: ${{ steps.prep.outputs.today }}
+            SINCE: ${{ steps.prep.outputs.since }}
+
+            Read ${{ env.MAIN_SKILLS }}/daily-ai-digest/SKILL.md (main's skill) and follow it.
+          # Web tools and read-only file tools. No Bash: pages from the web must not reach a shell.
+          claude_args: |
+            --max-turns 40
+            --allowedTools "Read,Glob,Grep,WebSearch,WebFetch"
+            --json-schema '${{ steps.prep.outputs.schema }}'
+
+      - name: Save the result
+        if: steps.collect.outputs.go == 'true'
+        env:
+          STRUCTURED: ${{ steps.claude.outputs.structured_output }}
+        run: |
+          jq -e '.skip | type == "boolean"' <<<"$STRUCTURED" >/dev/null || { echo "::error::no valid structured output"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/digest"
+          printf '%s' "$STRUCTURED" > "$RUNNER_TEMP/digest/digest.json"
+
+      - name: Upload the result
+        if: steps.collect.outputs.go == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ai-digest
+          path: ${{ runner.temp }}/digest/digest.json
+          retention-days: 3
+
+      - name: Redact the transcript
+        if: always() && steps.claude.outputs.execution_file != ''
+        env:
+          EXEC_FILE: ${{ steps.claude.outputs.execution_file }}
+          REDACT_VALUES: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/transcript"
+          "$MAIN_SCRIPTS/redact.sh" "$EXEC_FILE" > "$RUNNER_TEMP/transcript/transcript.json"
+
+      - name: Upload the transcript
+        if: always() && steps.claude.outputs.execution_file != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: claude-transcript-ai-digest-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/transcript/transcript.json
+          retention-days: 14
+
+  publish:
+    needs: research
+    if: needs.research.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write        # pushes the digest branch
+      pull-requests: write   # opens the PR
+      issues: write          # PR label and assignee
+    env:
+      REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+      DIGEST_SLUG: ai-digest
+      DIGEST_NAME: daily AI digest
+    steps:
+      - uses: actions/checkout@v7   # main; this token pushes the branch, so it stays in git's config
+        with:
+          persist-credentials: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: ai-digest
+          path: ${{ runner.temp }}/digest
+      # Check the answer and write the post. No model here, and main's script.
+      - name: Write the post
+        run: .github/scripts/digest-publish.sh "$RUNNER_TEMP/digest/digest.json" write
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      # The post must build before anyone is asked to read it. PRs made with GITHUB_TOKEN don't start CI.
+      - name: Build
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+      - name: Open the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/digest-publish.sh "$RUNNER_TEMP/digest/digest.json" push
