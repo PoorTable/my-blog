@@ -2,9 +2,8 @@
 title: 'My attempt at fully autonomous feature development - Part 1'
 description: 'Every engineer at some point in their life gets ideas that they want to build an application or a service with their own idea, right?'
 pubDate: 'Jun 03 2026'
+heroImage: '../../assets/blog/autonomous-part-1.jpg'
 ---
-
-![Four monitors in a row showing a ticket, a development checklist, code and an open pull request](https://cdn-images-1.medium.com/max/1024/1*cYveNUM4se6JBJJYljsTNg.jpeg)
 
 Every engineer at some point in their life gets ideas that they want to build an application or a service with their own idea, right? Well, at least that’s what recently happened to me. 😄
 
