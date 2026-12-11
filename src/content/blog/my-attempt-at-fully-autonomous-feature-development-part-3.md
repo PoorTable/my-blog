@@ -2,13 +2,12 @@
 title: 'My Attempt at Fully Autonomous Feature Development — Part 3'
 description: 'The tab bar functioned correctly. Likewise, the subsequent screens did. By the fifteenth pull request, I began to feel a sense of confidence about this project.'
 pubDate: 'Jun 21 2026'
+heroImage: '../../assets/blog/autonomous-part-3.jpg'
 ---
 
 The tab bar functioned correctly. Likewise, the subsequent screens did. By the fifteenth pull request, I began to feel a sense of confidence about this project.
 
 However, it subsequently encountered unexpected and innovative failures.
-
-![A desk with four monitors showing documents, code and a pull request](https://cdn-images-1.medium.com/max/1024/1*Q5Io7QGZfUrmTTg-czDA_Q.jpeg)
 
 Last time we ended on a positive note — the tab bar successfully rendered, the screenshot was submitted to the PR [kind of], and everything was looking smooth. The system continued to operate afterwards.
 

@@ -2,11 +2,10 @@
 title: 'My attempt at fully autonomous feature development — Part 2'
 description: 'The task ran, the PR opened, the linter passed — and the app launched to a blank screen with an Expo logo. Fully autonomous, completely wrong.'
 pubDate: 'Jun 08 2026'
+heroImage: '../../assets/blog/autonomous-part-2.jpg'
 ---
 
 The task ran, the PR opened, the linter passed — and the app launched to a blank screen with an Expo logo. Fully autonomous, completely wrong. “Perfect” continuation after last part. Here is how I fixed it.
-
-![A desk with four monitors showing tickets, checklists and code](https://cdn-images-1.medium.com/max/1024/1*WPTPrywS7OBZPBvSHPaZZg.jpeg)
 
 Last time it was all sunshine and rainbows. Is it still the case? Well… Not exactly, but it’s definitely better than I thought it would be, so let’s dive deeper into it to evaluate and judge.
 
