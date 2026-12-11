@@ -65,7 +65,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           FORCE: ${{ inputs.force }}
-        run: "$MAIN_SCRIPTS/digest-collect.sh" >> "$GITHUB_OUTPUT"
+        run: |
+          "$MAIN_SCRIPTS/digest-collect.sh" >> "$GITHUB_OUTPUT"
 
       - name: Research and write with Claude
         id: claude
