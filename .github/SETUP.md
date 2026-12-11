@@ -152,6 +152,8 @@ Cloudflare pulls the code itself, so no Cloudflare token goes into GitHub and th
    After a few minutes a PR "content: daily digest ..." appears. Open its Cloudflare preview, read it, check the sources, then merge or close.
 4. To pause it: `gh variable set DIGEST_ENABLED --body false -R PoorTable/my-blog`.
 
+There is a second one for AI news, `daily-ai-digest.yml` (05:37 UTC). It needs no extra setup. Try it with `gh workflow run daily-ai-digest.yml -R PoorTable/my-blog`; pause it with the variable `AI_DIGEST_ENABLED=false`.
+
 ## Everyday use
 
 | You want to | Do this |

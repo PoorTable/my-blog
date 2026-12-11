@@ -4,13 +4,15 @@
 # no images. The owner still reads and merges the PR; nothing goes live by itself.
 # Two phases so the workflow can build in between: `write` checks the answer and writes the post (exit 0
 # with no file when the run skipped), `push` commits it and opens the PR.
-# Env: REPO OWNER GH_TOKEN; args: digest.json write|push. PRINT_ONLY=true for local testing.
+# Env: REPO OWNER GH_TOKEN; DIGEST_SLUG (default digest) and DIGEST_NAME (default "daily digest") tell digests apart; args: digest.json write|push. PRINT_ONLY=true for local testing.
 set -euo pipefail
 source "$(dirname "$0")/lib.sh"
 file=${1:?digest.json}; phase=${2:?write|push}
-today=$(date -u +%F)
-post="src/content/blog/digest-$today.md"; branch="digest/$today"
 fail() { echo "::error::$*"; exit 1; }
+today=$(date -u +%F)
+slug=${DIGEST_SLUG:-digest}; name=${DIGEST_NAME:-daily digest}
+[[ $slug =~ ^[a-z][a-z-]*$ ]] || fail "bad DIGEST_SLUG"
+post="src/content/blog/$slug-$today.md"; branch="$slug/$today"
 
 if [ "$phase" = push ]; then
   [ -s "$post" ] || { echo "No post to push (the run skipped or wrote nothing)."; exit 0; }
@@ -18,10 +20,10 @@ if [ "$phase" = push ]; then
   git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
   git checkout -b "$branch"
   git add "$post"
-  git commit -q -m "content: daily digest $today"
+  git commit -q -m "content: $name $today"
   git push -q origin "$branch"
-  pr_body=$(printf 'Daily digest for %s, written by an AI agent from public web sources.\n\nRead it, check the sources, and merge to publish (or close to discard). The build was run on this branch before the PR was opened. Nothing is published until you merge.\n' "$today")
-  act gh pr create -R "$REPO" --head "$branch" --base main --title "content: daily digest $today" --body "$pr_body" --label digest --assignee "$OWNER"
+  pr_body=$(printf '%s for %s, written by an AI agent from public web sources.\n\nRead it, check the sources, and merge to publish (or close to discard). The build was run on this branch before the PR was opened. Nothing is published until you merge.\n' "$name" "$today")
+  act gh pr create -R "$REPO" --head "$branch" --base main --title "content: $name $today" --body "$pr_body" --label digest --assignee "$OWNER"
   exit 0
 fi
 
