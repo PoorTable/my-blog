@@ -17,14 +17,12 @@ A static blog built with [Astro](https://astro.build), including:
 | `npm run build` | Build to `dist/` and generate the search index |
 | `npm run preview` | Serve the built site locally (search works) |
 
-## First things to edit
+## Making it yours
 
-1. `astro.config.mjs`: set `site` to your real URL (used for RSS, sitemap, canonical links).
-2. `src/consts.ts`: site title and description.
-3. `src/components/Header.astro`: your social links (it ships with Astro's).
-4. `src/components/Footer.astro`: your name.
-5. `src/pages/index.astro` and `src/pages/about.astro`: your own text.
-6. `src/content/blog/`: delete the sample posts and add your own.
+- `src/consts.ts`: site title, description and your GitHub URL.
+- `src/pages/index.astro` and `src/pages/about.astro`: home and About text.
+- `src/assets/blog-placeholder-1.jpg`: the fallback social-card image used when a post has no hero image. Replace it with your own.
+- `astro.config.mjs`: `site` comes from the `SITE_URL` build variable (see `.github/SETUP.md`, step 10).
 
 ## Writing a post
 
