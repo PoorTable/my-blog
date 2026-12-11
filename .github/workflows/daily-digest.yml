@@ -54,11 +54,15 @@ jobs:
           schema=$(jq -ce . .github/schemas/digest.json)
           [[ $schema != *"'"* ]] || { echo "::error::single quote in schema"; exit 1; }
           test -s "$main/skills/daily-digest/SKILL.md" || { echo "::error::main has no daily-digest skill"; exit 1; }
-          echo "MAIN_SCRIPTS=$main/scripts" >> "$GITHUB_ENV"
-          echo "MAIN_SKILLS=$main/skills" >> "$GITHUB_ENV"
-          echo "schema=$schema" >> "$GITHUB_OUTPUT"
-          echo "today=$(date -u +%F)" >> "$GITHUB_OUTPUT"
-          echo "since=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%MZ)" >> "$GITHUB_OUTPUT"
+          {
+            echo "MAIN_SCRIPTS=$main/scripts"
+            echo "MAIN_SKILLS=$main/skills"
+          } >> "$GITHUB_ENV"
+          {
+            echo "schema=$schema"
+            echo "today=$(date -u +%F)"
+            echo "since=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%MZ)"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Anything to do today?
         id: collect
