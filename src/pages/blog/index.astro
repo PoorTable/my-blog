@@ -100,7 +100,14 @@ const readingTime = (body = '') =>
 						<li>
 							<a href={`/blog/${post.id}/`}>
 								{post.data.heroImage && (
-									<Image width={720} height={360} src={post.data.heroImage} alt="" />
+									<Image
+										width={720}
+										height={360}
+										widths={[360, 720]}
+										sizes="(max-width: 720px) 100vw, 720px"
+										src={post.data.heroImage}
+										alt=""
+									/>
 								)}
 								<h4 class="title">{post.data.title}</h4>
 								<p class="date">
