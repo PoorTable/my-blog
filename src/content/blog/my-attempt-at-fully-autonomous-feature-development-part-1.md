@@ -14,7 +14,7 @@ But I realised that having time to research and build it is barely possible. At 
 
 This series is me documenting how it works, what I got wrong, and where I think it’s going. I hope You will enjoy the journey with me!
 
-**What is it, and How does it work?**
+## What is it, and How does it work?
 
 Of course, it’s not something new I have created, no-no-no, that’s pretty much an existing approach, called Dark Factory. The idea behind it is pretty interesting — no user input, a fully autonomous system does all by itself. As a tech enthusiast, I got really interested in it. And therefore I want to build such a system myself, as it sounds like it will give a tool for all engineers to go with their ideas from their own graveyard.
 
@@ -58,7 +58,7 @@ How the output in the app looks:
 
 ![NativeWind demo screen in the iOS simulator showing colors, typography, spacing and a dark mode card](../../assets/blog/my-attempt-at-fully-autonomous-feature-development-part-1/nativewind-demo-screen.png)
 
-**Conclusion**
+## Conclusion
 
 Was the task too easy and, in this particular case looks like overcomplicating things for the sake of AI? Of course it was. But it’s only the beginning of the journey.
 

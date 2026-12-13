@@ -34,7 +34,7 @@ With that in mind, I added this small section to the skill:
 
 Now, the factory writes all logs and commits them for me to review, and also, it has one unexpected advantage — the command can be interrupted at any point in time, and be restored without missing the context as it can read its own logs.
 
-**Conclusion**
+## Conclusion
 
 Was this iteration a success? I’m not sure yet.
 
