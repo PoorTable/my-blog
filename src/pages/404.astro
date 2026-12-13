@@ -1,0 +1,30 @@
+---
+import BaseHead from '../components/BaseHead.astro';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import { SITE_TITLE } from '../consts';
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead title={`Page not found · ${SITE_TITLE}`} description="This page could not be found" />
+		<style>
+			main {
+				width: 720px;
+				max-width: calc(100% - 2em);
+			}
+		</style>
+	</head>
+	<body>
+		<Header />
+		<main>
+			<h1>Page not found</h1>
+			<p>The page you were looking for doesn't exist or has moved.</p>
+			<p>
+				<a href="/">Home</a> · <a href="/blog/">Blog</a> · <a href="/search/">Search</a>
+			</p>
+		</main>
+		<Footer />
+	</body>
+</html>
