@@ -9,6 +9,7 @@ import SeriesNav from '../components/SeriesNav.astro';
 import PostEnd from '../components/PostEnd.astro';
 import Byline from '../components/Byline.astro';
 import Comments from '../components/Comments.astro';
+import Subscribe from '../components/Subscribe.astro';
 
 type Props = CollectionEntry<'blog'>['data'] & {
 	seriesInfo?: {
@@ -111,6 +112,7 @@ const { title, description, pubDate, updatedDate, heroImage, series, seriesPart,
 						/>
 					)}
 					{readNext && postAuthors && <PostEnd authors={postAuthors} readNext={readNext} />}
+					<Subscribe />
 					<Comments />
 				</div>
 			</article>

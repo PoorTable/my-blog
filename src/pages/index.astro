@@ -4,6 +4,7 @@ import { getArticles } from '../utils/posts';
 import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
+import Subscribe from '../components/Subscribe.astro';
 import FormattedDate from '../components/FormattedDate.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 import { readingTime } from '../utils/readingTime';
@@ -73,6 +74,7 @@ const latest = (await getArticles()).slice(0, 5);
 				</ul>
 				<p><a href="/blog">All posts →</a></p>
 			</section>
+			<Subscribe />
 		</main>
 		<Footer />
 	</body>
