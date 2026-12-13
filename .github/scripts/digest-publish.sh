@@ -42,6 +42,10 @@ if grep -qE '!\[' <<<"$body"; then fail "image in body"; fi
 if grep -q '```' <<<"$body"; then fail "code fence in body"; fi
 if grep -oE '\]\([^)]*\)' <<<"$body" | grep -vE '^\]\((https://[^ )]+|#[^ )]*)\)$' | grep -q .; then fail "non-https link in body"; fi
 if grep -qiE '(^|[^a-z])(javascript|data|vbscript):' <<<"$body"; then fail "script-like URL in body"; fi
+# Markdown decodes character references in URLs (`javascript&#58;` becomes `javascript:`), and reference
+# definitions (`[r]: url`) skip the inline-link check above: allow neither.
+if grep -qE '&(#[0-9]+|#[xX][0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]*);' <<<"$body"; then fail "character reference in body"; fi
+if grep -qE '^[[:blank:]]*\[[^]]+\]:' <<<"$body"; then fail "reference-style link definition in body"; fi
 
 {
   echo "---"

@@ -7,7 +7,10 @@
 import { EmailMessage } from 'cloudflare:email';
 
 const json = (body, status = 200) =>
-	Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
+	Response.json(body, {
+		status,
+		headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
+	});
 
 const clean = (s) => String(s ?? '').replace(/[\r\n]+/g, ' ').trim();
 const b64 = (s) => {

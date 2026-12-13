@@ -1,0 +1,10 @@
+# Security headers for every static asset (Cloudflare Workers static assets reads this file).
+# Script and style rules are in the <meta> CSP Astro writes into each page (astro.config.mjs, security.csp);
+# frame-ancestors only works as a header, so it is here.
+/*
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin

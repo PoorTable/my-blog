@@ -33,12 +33,13 @@ import { SITE_TITLE } from '../consts';
 			</p>
 		</main>
 		<Footer />
-		<script is:inline>
+		<!-- Not is:inline: Astro hashes processed scripts for the CSP (astro.config.mjs). -->
+		<script>
 			const s = document.createElement('script');
 			s.src = '/pagefind/pagefind-ui.js';
 			s.onload = () =>
-				new PagefindUI({ element: '#search', showSubResults: true, showImages: false });
-			s.onerror = () => (document.getElementById('dev-note').hidden = false);
+				new (window as any).PagefindUI({ element: '#search', showSubResults: true, showImages: false });
+			s.onerror = () => (document.getElementById('dev-note')!.hidden = false);
 			document.head.appendChild(s);
 		</script>
 	</body>
