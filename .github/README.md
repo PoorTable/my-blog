@@ -29,8 +29,8 @@ PR ──▶ CI: build + Claude review ──▶ agent-judge ──▶ merge │
 | `agent-pr-fix.yml` | Dispatched by the judge or `agent-events.yml`, or by hand | Claude fixes review findings, failed CI and conflicts on the PR branch (skill `pr-fix`) |
 | `agent-events.yml` | Owner removes `hold`/`needs-human`, or submits "Request changes" | Only dispatches the judge / the fix agent, so jobs with secrets run from `main` |
 | `daily-suggestions.yml` | Daily 06:23 UTC, or manual | Claude looks at the blog through one angle a day and files at most 2 small improvements as issues labeled `suggestion` (skill `daily-suggestions`). **They are not approved**: nothing happens until you add `approved` |
-| `daily-digest.yml` | Daily 05:11 UTC, or manual | Claude researches the last 24 h in iOS, Android and React Native / Expo (news, newsletters, podcasts, hyped projects; skill `daily-digest`) and writes one short article. A script checks it and opens a PR labeled `digest`; **nothing is published until you merge** |
-| `daily-ai-digest.yml` | Daily 05:37 UTC, or manual | Same pipeline as the mobile digest, for AI: model and tool releases, hot articles, research with practical impact, new ideas, hyped projects (skill `daily-ai-digest`). PR labeled `digest`, files `ai-digest-YYYY-MM-DD.md` |
+| `daily-digest.yml` | Daily 05:11 UTC, or manual | Claude researches what is new and not yet covered in iOS, Android and React Native / Expo: platform news, company and community releases, upcoming events, productivity and AI tools for mobile engineers, newsletters, podcasts, hyped projects (skill `daily-digest`) and writes one short article. A script checks it and opens a PR labeled `digest`; **nothing is published until you merge** |
+| `daily-ai-digest.yml` | Daily 05:37 UTC, or manual | Same pipeline as the mobile digest, for AI that makes engineers more productive: model and tool releases, workflows, hot articles, research with practical impact, new ideas, hyped projects (skill `daily-ai-digest`). PR labeled `digest`, files `ai-digest-YYYY-MM-DD.md` |
 | `weekly-audit.yml` | Mondays 05:41 UTC, or manual | Audit of the loop itself (skill `agent-audit`): a script collects the week's facts, Claude re-reviews every PR the loop merged without you and looks for anomalies, a script posts a summary issue and one `[audit]` issue per finding |
 | `claude.yml` | `@claude` in an issue, PR or review, by someone with write access | Ad-hoc help: answers, investigates or opens a PR; can't merge |
 | `lint.yml` | Changes under `.github/` or `.claude/` | actionlint, zizmor, shellcheck, schema check |
@@ -95,14 +95,16 @@ day files nothing, on purpose. Run one now: `gh workflow run daily-suggestions.y
 
 ## Daily digest
 
-`daily-digest.yml` writes one article a day about the last 24 hours in iOS, Android and React Native /
-Expo, plus new newsletter issues, podcast episodes and hyped open-source projects. It is the one agent
+`daily-digest.yml` writes one article a day about what is new in iOS, Android and React Native / Expo
+and not yet covered by an earlier digest (up to 7 days old): platform news, company and community news and
+releases (Callstack, Infinite Red, Software Mansion, Expo, Shopify, Bending Spoons and others), upcoming
+events, productivity and AI tools for mobile engineers, newsletters, podcasts and hyped open-source projects. It is the one agent
 that reads the open web, so it is boxed in: Claude gets a read-only token and only `Read`/`Glob`/`Grep`/
 `WebSearch`/`WebFetch` (no shell), and its only output is a JSON answer. The `publish` job (no model,
 main's script) checks the text (plain markdown, https links only, no raw HTML or images, length limits),
 writes `src/content/blog/digest-YYYY-MM-DD.md`, runs `npm run build`, and opens a PR labeled `digest`.
 You read it and merge, or close it. Guards: one per day (a second needs `force`), the daily Claude budget
-applies, and fewer than three verified items means no post. Turn it off with the repo variable
+applies, and fewer than three verified, not yet published items means no post. Turn it off with the repo variable
 `DIGEST_ENABLED=false`. Needs the setting "Allow GitHub Actions to create and approve pull requests".
 Run one now: `gh workflow run daily-digest.yml`.
 

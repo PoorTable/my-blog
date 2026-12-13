@@ -50,7 +50,7 @@ if grep -qiE '(^|[^a-z])(javascript|data|vbscript):' <<<"$body"; then fail "scri
   printf "pubDate: '%s'\n" "$today"
   echo "---"
   echo
-  echo "_An automated digest of public sources from the last day, written by an AI agent. Check the linked sources before relying on anything here._"
+  echo "_An automated digest of recent public sources, written by an AI agent. Check the linked sources before relying on anything here._"
   echo
   printf '%s\n' "$body"
   echo

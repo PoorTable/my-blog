@@ -1,7 +1,7 @@
 name: Daily AI digest
 
-# Once a day Claude researches the last 24 hours in AI (model and tool releases, hot articles, research with
-# practical impact, new ideas, hyped projects; skill `daily-ai-digest`) and writes one short article. Same
+# Once a day Claude researches what is new and not yet covered in AI that makes engineers more productive
+# (model and tool releases, workflows, hot articles, research, ideas, events, hyped projects; skill `daily-ai-digest`) and writes one short article. Same
 # design as daily-digest.yml: the article becomes a pull request, nothing is published until the owner
 # merges it, and the research job is boxed in (read-only token, no shell, JSON-only output).
 # Run it now: gh workflow run daily-ai-digest.yml   (add -f force=true to write a second one today)
@@ -86,7 +86,7 @@ jobs:
             Read ${{ env.MAIN_SKILLS }}/daily-ai-digest/SKILL.md (main's skill) and follow it.
           # Web tools and read-only file tools. No Bash: pages from the web must not reach a shell.
           claude_args: |
-            --max-turns 40
+            --max-turns 50
             --allowedTools "Read,Glob,Grep,WebSearch,WebFetch"
             --json-schema '${{ steps.prep.outputs.schema }}'
 
