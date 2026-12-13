@@ -55,7 +55,7 @@ With a nice, small screenshot of changes preview:
 
 ![Simulator screenshot of the You screen with a pill-shaped tab bar](../../assets/blog/my-attempt-at-fully-autonomous-feature-development-part-2/you-screen-pill-tab-bar.png)
 
-**Conclusion**
+## Conclusion
 
 Would I manually build it faster? Yeah, for sure. Much faster? Yeah, and cheaper too, especially for the environment. But this is a learning curve, everything comes at a cost. The cost was time itself. I’m thrilled to continue trying and learning this. Stay tuned for Part 3 — We’re only accelerating!
 
