@@ -1,0 +1,21 @@
+---
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+	authors: CollectionEntry<'authors'>[];
+}
+const { authors } = Astro.props;
+---
+
+<p class="byline">
+	By {authors.map((author, i) => (
+		<>{i > 0 && (i === authors.length - 1 ? ' and ' : ', ')}<a href={`/authors/${author.id}/`}>{author.data.name}</a></>
+	))}
+</p>
+
+<style>
+	.byline {
+		margin: 0 0 0.5em;
+		color: rgb(var(--gray));
+	}
+</style>

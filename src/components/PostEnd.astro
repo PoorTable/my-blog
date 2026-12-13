@@ -1,22 +1,17 @@
 ---
-import { Image } from 'astro:assets';
 import type { CollectionEntry } from 'astro:content';
-import avatar from '../assets/avatar.jpg';
-import { ABOUT_INTRO, GITHUB_URL, LINKEDIN_URL } from '../consts';
+import AuthorBox from './AuthorBox.astro';
 
 interface Props {
+	authors: CollectionEntry<'authors'>[];
 	readNext: CollectionEntry<'blog'>[];
 }
-const { readNext } = Astro.props;
+const { authors, readNext } = Astro.props;
 ---
 
 <aside class="post-end" data-pagefind-ignore>
-	<div class="author">
-		<Image class="avatar" src={avatar} width={64} height={64} alt="Ilya" />
-		<p>
-			<strong>Ilya</strong><br />
-			{ABOUT_INTRO} <a href="/about">More about me</a>
-		</p>
+	<div class="authors">
+		{authors.map((author) => <AuthorBox author={author} />)}
 	</div>
 	{readNext.length > 0 && (
 		<div class="read-next">
@@ -29,7 +24,7 @@ const { readNext } = Astro.props;
 		</div>
 	)}
 	<p class="links">
-		<a href="/rss.xml">RSS</a> · <a href={GITHUB_URL}>GitHub</a> · <a href={LINKEDIN_URL}>LinkedIn</a>
+		<a href="/rss.xml">Follow via RSS</a>
 	</p>
 </aside>
 
@@ -39,17 +34,9 @@ const { readNext } = Astro.props;
 		padding-top: 1em;
 		border-top: 1px solid rgb(var(--gray-light));
 	}
-	.author {
-		display: flex;
-		gap: 1em;
-		align-items: flex-start;
-	}
-	.author p {
-		margin: 0;
-	}
-	.avatar {
-		border-radius: 50%;
-		flex-shrink: 0;
+	.authors {
+		display: grid;
+		gap: 1.5em;
 	}
 	.read-next h2 {
 		font-size: 1.2em;

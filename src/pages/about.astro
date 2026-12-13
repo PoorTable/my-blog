@@ -1,8 +1,11 @@
 ---
 import { Image } from 'astro:assets';
-import avatar from '../assets/avatar.jpg';
-import { ABOUT_INTRO, GITHUB_URL } from '../consts';
+import { getEntry } from 'astro:content';
+import { DEFAULT_AUTHOR, GITHUB_URL } from '../consts';
 import Layout from '../layouts/BlogPost.astro';
+
+const author = await getEntry('authors', DEFAULT_AUTHOR);
+if (!author) throw new Error(`Missing author "${DEFAULT_AUTHOR}" in src/content/authors/`);
 ---
 
 <Layout
@@ -10,9 +13,9 @@ import Layout from '../layouts/BlogPost.astro';
 	description="Who writes this blog, and what it is about."
 	pubDate={new Date('December 11 2026')}
 >
-	<Image class="avatar" src={avatar} width={160} height={160} alt="Ilya" />
+	<Image class="avatar" src={author.data.avatar} width={160} height={160} alt={author.data.name} />
 
-	<p>{ABOUT_INTRO}</p>
+	<p>{author.data.bio}</p>
 
 	<p>
 		I mostly work on mobile apps with Expo and React Native, and I like experimenting with

@@ -1,0 +1,9 @@
+{
+	"name": "Ilya",
+	"bio": "Hi, I'm Ilya. I build apps and tools, and these days a lot of the typing is done by AI agents. This blog is where I write down what works and what doesn't.",
+	"avatar": "../../assets/avatar.jpg",
+	"links": [
+		{ "label": "GitHub", "url": "https://github.com/PoorTable" },
+		{ "label": "LinkedIn", "url": "https://www.linkedin.com/in/ilya-kushner-6114881a9/" }
+	]
+}
