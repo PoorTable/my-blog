@@ -1,0 +1,57 @@
+---
+import BaseHead from '../../components/BaseHead.astro';
+import Footer from '../../components/Footer.astro';
+import FormattedDate from '../../components/FormattedDate.astro';
+import Header from '../../components/Header.astro';
+import { SITE_TITLE } from '../../consts';
+import { getDigests } from '../../utils/posts';
+
+const posts = await getDigests();
+const description = 'Generated roundups, reviewed by the owner.';
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead title={`Digest – ${SITE_TITLE}`} description={description} />
+		<style>
+			ul {
+				list-style-type: none;
+				margin: 0;
+				padding: 0;
+			}
+			li {
+				display: flex;
+				justify-content: space-between;
+				gap: 1rem;
+				padding: 0.4rem 0;
+			}
+			.date {
+				margin: 0;
+				color: rgb(var(--gray));
+				white-space: nowrap;
+			}
+		</style>
+	</head>
+	<body>
+		<Header />
+		<main>
+			<h1>Digest</h1>
+			<p>
+				These are generated roundups, reviewed by the owner. Subscribe via <a href="/digest/rss.xml"
+					>RSS</a
+				>.
+			</p>
+			<ul>
+				{posts.map((post) => (
+					<li>
+						<a href={`/blog/${post.id}/`}>{post.data.title}</a>
+						<span class="date"><FormattedDate date={post.data.pubDate} /></span>
+					</li>
+				))}
+			</ul>
+			{posts.length === 0 && <p>No digests yet.</p>}
+		</main>
+		<Footer />
+	</body>
+</html>
