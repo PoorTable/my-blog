@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/BlogPost.astro';
+import { LINKEDIN_URL } from '../consts';
 
 const EMAIL = 'ilya@poortable.dev';
 ---
@@ -10,7 +11,8 @@ const EMAIL = 'ilya@poortable.dev';
 	pubDate={new Date('December 13 2026')}
 >
 	<p>
-		You can email me at <a href={`mailto:${EMAIL}`}>{EMAIL}</a>, or use the form below.
+		You can email me at <a href={`mailto:${EMAIL}`}>{EMAIL}</a>, find me on{' '}
+		<a href={LINKEDIN_URL} target="_blank" rel="noopener">LinkedIn</a>, or use the form below.
 	</p>
 
 	<form id="contact-form" method="post" action="/api/contact" novalidate>
