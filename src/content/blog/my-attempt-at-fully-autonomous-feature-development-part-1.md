@@ -2,6 +2,8 @@
 title: 'My attempt at fully autonomous feature development - Part 1'
 description: 'Every engineer at some point in their life gets ideas that they want to build an application or a service with their own idea, right?'
 pubDate: 'Jun 03 2026'
+series: 'My attempt at fully autonomous feature development'
+seriesPart: 1
 heroImage: '../../assets/blog/autonomous-part-1.jpg'
 featured: true
 ---

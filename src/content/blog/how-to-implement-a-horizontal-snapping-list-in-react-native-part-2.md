@@ -2,6 +2,8 @@
 title: 'How to implement a horizontal snapping list in React Native? (part 2)'
 description: 'In my previous article, I implemented a simple snapping horizontal FlatList or just a Slider.'
 pubDate: 'Apr 28 2022'
+series: 'Horizontal snapping list in React Native'
+seriesPart: 2
 heroImage: '../../assets/blog/snapping-list-part-2.gif'
 ---
 
