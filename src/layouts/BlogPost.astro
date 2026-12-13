@@ -10,6 +10,7 @@ import PostEnd from '../components/PostEnd.astro';
 import Byline from '../components/Byline.astro';
 import TagList from '../components/TagList.astro';
 import Comments from '../components/Comments.astro';
+import Subscribe from '../components/Subscribe.astro';
 
 type Props = Omit<CollectionEntry<'blog'>['data'], 'tags'> & {
 	tags?: string[];
@@ -114,6 +115,7 @@ const { title, description, pubDate, updatedDate, heroImage, series, seriesPart,
 						/>
 					)}
 					{readNext && postAuthors && <PostEnd authors={postAuthors} readNext={readNext} />}
+					<Subscribe />
 					<Comments />
 				</div>
 			</article>
