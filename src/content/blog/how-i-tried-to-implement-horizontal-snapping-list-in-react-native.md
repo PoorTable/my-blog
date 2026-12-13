@@ -7,7 +7,7 @@ heroImage: '../../assets/blog/snapping-list-part-1.gif'
 
 To understand why I need to implement it — there is an example how what a simple horizontal FlatList looks like:
 
-![just flatlist](https://cdn-images-1.medium.com/max/352/1*wGVRkj5r7DuTau_oFD5Ajw.gif)
+![just flatlist](../../assets/blog/how-i-tried-to-implement-horizontal-snapping-list-in-react-native/just-flatlist.gif)
 
 In this flatlist only 5 items, each item has a name and id, borders, and width equal to the screen width, but instead of text items can contain images or some articles.
 
@@ -91,7 +91,7 @@ As long, as snapToAlignment the prop is IOS only, but the application should sup
 
 And there is an example of how it looks in application:
 
-![snapping FlatList](https://cdn-images-1.medium.com/max/352/1*FA6VhyMeTqoH8qDT-Av8ZQ.gif)
+![snapping FlatList](../../assets/blog/how-i-tried-to-implement-horizontal-snapping-list-in-react-native/snapping-flatlist.gif)
 
 ## Conclusion
 
