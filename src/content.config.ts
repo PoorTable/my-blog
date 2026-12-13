@@ -17,6 +17,8 @@ const blog = defineCollection({
 			featured: z.boolean().optional(),
 			series: z.string().optional(),
 			seriesPart: z.number().optional(),
+			// Lowercase, hyphenated slugs, e.g. `ai-agents`. Each one gets a page at /tags/<tag>/.
+			tags: z.array(z.string()).default([]),
 			// Author ids from `src/content/authors/`. Leave out for DEFAULT_AUTHOR (see src/consts.ts).
 			authors: z.array(reference('authors')).nonempty().optional(),
 		}),

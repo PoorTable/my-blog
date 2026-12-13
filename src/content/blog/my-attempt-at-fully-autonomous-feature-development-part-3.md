@@ -4,6 +4,7 @@ description: 'The tab bar functioned correctly. Likewise, the subsequent screens
 pubDate: 'Jun 21 2026'
 series: 'My attempt at fully autonomous feature development'
 seriesPart: 3
+tags: ['ai-agents', 'react-native']
 heroImage: '../../assets/blog/autonomous-part-3.jpg'
 ---
 

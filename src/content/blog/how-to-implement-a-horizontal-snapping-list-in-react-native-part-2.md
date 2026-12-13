@@ -4,6 +4,7 @@ description: 'In my previous article, I implemented a simple snapping horizontal
 pubDate: 'Apr 28 2022'
 series: 'Horizontal snapping list in React Native'
 seriesPart: 2
+tags: ['react-native']
 heroImage: '../../assets/blog/snapping-list-part-2.gif'
 ---
 
