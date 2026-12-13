@@ -1,0 +1,58 @@
+---
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+	series: string;
+	part: number;
+	total: number;
+	position: 'header' | 'footer';
+	prev?: CollectionEntry<'blog'>;
+	next?: CollectionEntry<'blog'>;
+}
+
+const { series, part, total, position, prev, next } = Astro.props;
+---
+
+{
+	position === 'header' ? (
+		<p class="series-label" data-pagefind-ignore>
+			Part {part} of {total} in {series}
+		</p>
+	) : (
+		<nav class="series-nav" aria-label={`${series} navigation`} data-pagefind-ignore>
+			{prev ? (
+				<a class="prev" href={`/blog/${prev.id}/`}>
+					← Part {prev.data.seriesPart}: {prev.data.title}
+				</a>
+			) : (
+				<span />
+			)}
+			{next ? (
+				<a class="next" href={`/blog/${next.id}/`}>
+					Part {next.data.seriesPart}: {next.data.title} →
+				</a>
+			) : (
+				<span />
+			)}
+		</nav>
+	)
+}
+
+<style>
+	.series-label {
+		margin: 0 0 1em 0;
+		color: rgb(var(--gray));
+		font-style: italic;
+	}
+	.series-nav {
+		display: flex;
+		justify-content: space-between;
+		gap: 1em;
+		margin: 2em 0;
+		padding-top: 1em;
+		border-top: 1px solid rgb(var(--gray-light));
+	}
+	.next {
+		text-align: right;
+	}
+</style>
