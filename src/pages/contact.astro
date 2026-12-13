@@ -1,0 +1,140 @@
+---
+import Layout from '../layouts/BlogPost.astro';
+
+const EMAIL = 'ilya@poortable.dev';
+---
+
+<Layout
+	title="Contact"
+	description="Send a message or email me directly."
+	pubDate={new Date('December 13 2026')}
+>
+	<p>
+		You can email me at <a href={`mailto:${EMAIL}`}>{EMAIL}</a>, or use the form below.
+	</p>
+
+	<form id="contact-form" method="post" action="/api/contact" novalidate>
+		<label for="name">Name</label>
+		<input id="name" name="name" type="text" autocomplete="name" required maxlength="100" />
+
+		<label for="email">Email (for replies)</label>
+		<input id="email" name="email" type="email" autocomplete="email" required maxlength="254" />
+
+		<label for="message">Message</label>
+		<textarea id="message" name="message" rows="7" required maxlength="5000"></textarea>
+
+		<div class="hp" aria-hidden="true">
+			<label for="website">Leave this empty</label>
+			<input id="website" name="website" type="text" tabindex="-1" autocomplete="off" />
+		</div>
+
+		<div id="turnstile"></div>
+
+		<button type="submit">Send message</button>
+		<p id="status" role="status" aria-live="polite"></p>
+	</form>
+</Layout>
+
+<script>
+	const form = document.getElementById('contact-form') as HTMLFormElement;
+	const status = document.getElementById('status') as HTMLElement;
+	const button = form.querySelector('button') as HTMLButtonElement;
+	let widgetId: string | undefined;
+
+	function show(text: string, ok: boolean) {
+		status.textContent = text;
+		status.className = ok ? 'ok' : 'error';
+	}
+
+	async function setupTurnstile() {
+		try {
+			const { siteKey } = await (await fetch('/api/contact')).json();
+			if (!siteKey) throw new Error('no key');
+			await new Promise<void>((resolve, reject) => {
+				const s = document.createElement('script');
+				s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+				s.onload = () => resolve();
+				s.onerror = () => reject(new Error('load'));
+				document.head.appendChild(s);
+			});
+			widgetId = (window as any).turnstile.render('#turnstile', { sitekey: siteKey });
+		} catch {
+			show('The contact form is unavailable right now. Please email me instead.', false);
+			button.disabled = true;
+		}
+	}
+	setupTurnstile();
+
+	form.addEventListener('submit', async (e) => {
+		e.preventDefault();
+		if (!form.checkValidity()) {
+			form.reportValidity();
+			show('Please fill in your name, a valid email and a message.', false);
+			return;
+		}
+		button.disabled = true;
+		show('Sending…', true);
+		try {
+			const res = await fetch('/api/contact', { method: 'POST', body: new FormData(form) });
+			const data = await res.json().catch(() => ({}));
+			if (res.ok && data.ok) {
+				form.reset();
+				show('Thanks! Your message was sent.', true);
+			} else {
+				show(data.error ?? 'Something went wrong. Please try again.', false);
+			}
+		} catch {
+			show('Network error. Please try again.', false);
+		}
+		if (widgetId !== undefined) (window as any).turnstile.reset(widgetId);
+		button.disabled = false;
+	});
+</script>
+
+<style>
+	form {
+		display: grid;
+		gap: 0.5em;
+	}
+	label {
+		font-weight: 600;
+	}
+	input,
+	textarea {
+		width: 100%;
+		padding: 0.6em;
+		font: inherit;
+		border: 1px solid rgb(var(--gray));
+		border-radius: 6px;
+	}
+	input:focus-visible,
+	textarea:focus-visible,
+	button:focus-visible {
+		outline: 3px solid var(--accent);
+		outline-offset: 2px;
+	}
+	button {
+		justify-self: start;
+		padding: 0.6em 1.2em;
+		font: inherit;
+		color: white;
+		background: var(--accent);
+		border: 0;
+		border-radius: 6px;
+		cursor: pointer;
+	}
+	button:disabled {
+		opacity: 0.6;
+		cursor: not-allowed;
+	}
+	.hp {
+		position: absolute;
+		left: -10000px;
+	}
+	.ok {
+		color: #1a7f37;
+	}
+	.error {
+		color: #b42318;
+	}
+</style>
