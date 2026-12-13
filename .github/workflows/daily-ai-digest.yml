@@ -139,9 +139,10 @@ jobs:
       DIGEST_SLUG: ai-digest
       DIGEST_NAME: daily AI digest
     steps:
-      - uses: actions/checkout@v7   # main; this token pushes the branch, so it stays in git's config
+      # main. No token in git's config while npm and the build run: the push step passes it itself.
+      - uses: actions/checkout@v7
         with:
-          persist-credentials: true
+          persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
           name: ai-digest

@@ -6,6 +6,11 @@ import sitemap from '@astrojs/sitemap';
 import { defineConfig, fontProviders } from 'astro/config';
 import { safeLinks } from './src/utils/safeLinks.mjs';
 
+// The newsletter form (src/components/Subscribe.astro) posts to another site: the CSP must allow it.
+// Set PUBLIC_NEWSLETTER_ACTION as a build variable on the host (Astro doesn't read .env this early).
+const newsletter = process.env.PUBLIC_NEWSLETTER_ACTION;
+const formAction = ["'self'", ...(newsletter ? [new URL(newsletter).origin] : [])].join(' ');
+
 // https://astro.build/config
 export default defineConfig({
 	// SITE_URL (a build variable on the host) overrides this, e.g. for a preview address.
@@ -26,7 +31,7 @@ export default defineConfig({
 				'frame-src https://challenges.cloudflare.com https://giscus.app',
 				"object-src 'none'",
 				"base-uri 'self'",
-				"form-action 'self'",
+				`form-action ${formAction}`,
 			],
 			// Shiki code blocks (and Pagefind UI) use inline styles. Scripts stay hash-only.
 			styleDirective: {

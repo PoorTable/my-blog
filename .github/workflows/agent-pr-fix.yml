@@ -182,7 +182,7 @@ jobs:
           claude_args: |
             --setting-sources user
             --max-turns 60
-            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git:*),Bash(npm ci),Bash(npm run build)"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git:*),Bash(npm ci --ignore-scripts),Bash(npm run build)"
             --json-schema '${{ steps.prep.outputs.schema }}'
 
       - name: Redact the transcript
