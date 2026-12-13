@@ -6,8 +6,8 @@ import { defineConfig, fontProviders } from 'astro/config';
 
 // https://astro.build/config
 export default defineConfig({
-	// Set SITE_URL (a build variable on the host) once the blog has its own domain.
-	site: process.env.SITE_URL ?? 'https://my-blog.workers.dev',
+	// SITE_URL (a build variable on the host) overrides this, e.g. for a preview address.
+	site: process.env.SITE_URL ?? 'https://poortable.dev',
 	integrations: [mdx(), sitemap()],
 	fonts: [
 		{
