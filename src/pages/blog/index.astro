@@ -10,6 +10,9 @@ import { SITE_DESCRIPTION, SITE_TITLE } from '../../consts';
 const posts = (await getCollection('blog')).sort(
 	(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
 );
+// The newest featured post (else the newest post) takes the big first card.
+const lead = posts.find((post) => post.data.featured) ?? posts[0];
+const orderedPosts = lead ? [lead, ...posts.filter((post) => post !== lead)] : posts;
 
 const readingTime = (body = '') =>
 	Math.max(1, Math.round(body.split(/\s+/).filter(Boolean).length / 200));
@@ -96,7 +99,7 @@ const readingTime = (body = '') =>
 		<main>
 			<section>
 				<ul>
-					{posts.map((post) => (
+					{orderedPosts.map((post) => (
 						<li>
 							<a href={`/blog/${post.id}/`}>
 								{post.data.heroImage && (
