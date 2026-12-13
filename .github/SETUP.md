@@ -138,7 +138,7 @@ Cloudflare pulls the code itself, so no Cloudflare token goes into GitHub and th
 
 ## 11. Daily mobile digest
 
-`daily-digest.yml` opens a pull request each morning with an article about the last 24 hours in iOS, Android and React Native. You merge the ones you like.
+`daily-digest.yml` opens a pull request each morning with an article about what is new in iOS, Android and React Native, the mobile community, and productivity and AI tools for mobile engineers. You merge the ones you like.
 
 1. Let Actions open pull requests: repo **Settings**, **Actions**, **General**, **Workflow permissions**, tick **Allow GitHub Actions to create and approve pull requests**, Save.
 2. Create the `digest` label (safe to rerun):

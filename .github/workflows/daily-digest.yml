@@ -1,7 +1,8 @@
 name: Daily digest
 
-# Once a day Claude researches the last 24 hours in iOS, Android and React Native / Expo (news, newsletters,
-# podcasts, hyped projects; skill `daily-digest`) and writes one short article. The article becomes a pull
+# Once a day Claude researches what is new and not yet covered in iOS, Android and React Native / Expo, the
+# mobile community (company news, community releases, upcoming events) and productivity and AI tools for
+# mobile engineers (skill `daily-digest`) and writes one short article. The article becomes a pull
 # request: nothing is published until the owner merges it, and closing the PR discards it.
 # The research job reads the open web, so it is boxed in: a read-only token, no shell, no write access, and
 # its only output is a JSON answer. The publish job (no model) checks that answer and opens the PR.
@@ -86,7 +87,7 @@ jobs:
             Read ${{ env.MAIN_SKILLS }}/daily-digest/SKILL.md (main's skill) and follow it.
           # Web tools and read-only file tools. No Bash: pages from the web must not reach a shell.
           claude_args: |
-            --max-turns 40
+            --max-turns 50
             --allowedTools "Read,Glob,Grep,WebSearch,WebFetch"
             --json-schema '${{ steps.prep.outputs.schema }}'
 
