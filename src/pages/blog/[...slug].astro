@@ -1,5 +1,6 @@
 ---
 import { type CollectionEntry, getCollection, render } from 'astro:content';
+import { getArticles } from '../../utils/posts';
 import BlogPost from '../../layouts/BlogPost.astro';
 
 export async function getStaticPaths() {
@@ -27,8 +28,16 @@ const seriesInfo = seriesPosts.length
 			next: seriesPosts[index + 1],
 		}
 	: undefined;
+
+const others = (await getArticles()).filter((p) => p.id !== post.id);
+const sameSeries = post.data.series
+	? others
+			.filter((p) => p.data.series === post.data.series)
+			.sort((a, b) => (a.data.seriesPart ?? 0) - (b.data.seriesPart ?? 0))
+	: [];
+const readNext = [...sameSeries, ...others.filter((p) => !sameSeries.includes(p))].slice(0, 2);
 ---
 
-<BlogPost {...post.data} seriesInfo={seriesInfo}>
+<BlogPost {...post.data} seriesInfo={seriesInfo} readNext={readNext}>
 	<Content />
 </BlogPost>

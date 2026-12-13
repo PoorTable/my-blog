@@ -6,6 +6,7 @@ import Footer from '../components/Footer.astro';
 import FormattedDate from '../components/FormattedDate.astro';
 import Header from '../components/Header.astro';
 import SeriesNav from '../components/SeriesNav.astro';
+import PostEnd from '../components/PostEnd.astro';
 import Comments from '../components/Comments.astro';
 
 type Props = CollectionEntry<'blog'>['data'] & {
@@ -14,9 +15,10 @@ type Props = CollectionEntry<'blog'>['data'] & {
 		prev?: CollectionEntry<'blog'>;
 		next?: CollectionEntry<'blog'>;
 	};
+	readNext?: CollectionEntry<'blog'>[];
 };
 
-const { title, description, pubDate, updatedDate, heroImage, series, seriesPart, seriesInfo } = Astro.props;
+const { title, description, pubDate, updatedDate, heroImage, series, seriesPart, seriesInfo, readNext } = Astro.props;
 ---
 
 <html lang="en">
@@ -105,6 +107,7 @@ const { title, description, pubDate, updatedDate, heroImage, series, seriesPart,
 							next={seriesInfo.next}
 						/>
 					)}
+					{readNext && <PostEnd readNext={readNext} />}
 					<Comments />
 				</div>
 			</article>
