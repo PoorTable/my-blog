@@ -1,0 +1,73 @@
+---
+import { Image } from 'astro:assets';
+import { type CollectionEntry, getCollection } from 'astro:content';
+import BaseHead from '../../components/BaseHead.astro';
+import Footer from '../../components/Footer.astro';
+import FormattedDate from '../../components/FormattedDate.astro';
+import Header from '../../components/Header.astro';
+import { getPostsByAuthor } from '../../utils/posts';
+
+export async function getStaticPaths() {
+	const authors = await getCollection('authors');
+	return authors.map((author) => ({ params: { id: author.id }, props: author }));
+}
+type Props = CollectionEntry<'authors'>;
+
+const author = Astro.props;
+const { name, bio, avatar, links } = author.data;
+const posts = await getPostsByAuthor(author.id);
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead title={`Posts by ${name}`} description={bio} />
+	</head>
+	<body>
+		<Header />
+		<main>
+			<header class="author">
+				<Image class="avatar" src={avatar} width={120} height={120} alt={name} />
+				<h1>{name}</h1>
+				<p>{bio}</p>
+				{links.length > 0 && (
+					<p class="links">
+						{links.map((link, i) => (
+							<>{i > 0 && ' · '}<a href={link.url} rel="noopener">{link.label}</a></>
+						))}
+					</p>
+				)}
+			</header>
+			<h2>Posts</h2>
+			{posts.length > 0 ? (
+				<ul>
+					{posts.map((post) => (
+						<li>
+							<a href={`/blog/${post.id}/`}>{post.data.title}</a>
+							<span class="date"> · <FormattedDate date={post.data.pubDate} /></span>
+						</li>
+					))}
+				</ul>
+			) : (
+				<p>No posts yet.</p>
+			)}
+		</main>
+		<Footer />
+	</body>
+</html>
+
+<style>
+	.author {
+		text-align: center;
+	}
+	.avatar {
+		border-radius: 50%;
+	}
+	.author h1 {
+		margin: 0.5em 0 0.25em;
+	}
+	.links,
+	.date {
+		color: rgb(var(--gray));
+	}
+</style>

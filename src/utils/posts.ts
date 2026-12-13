@@ -1,4 +1,5 @@
-import { type CollectionEntry, getCollection } from 'astro:content';
+import { type CollectionEntry, getCollection, getEntries } from 'astro:content';
+import { DEFAULT_AUTHOR } from '../consts';
 
 type Post = CollectionEntry<'blog'>;
 
@@ -14,4 +15,15 @@ export async function getArticles() {
 
 export async function getDigests() {
 	return (await getCollection('blog')).filter(isDigest).sort(newestFirst);
+}
+
+export async function getPostAuthors(post: Post) {
+	const refs = post.data.authors ?? [{ collection: 'authors' as const, id: DEFAULT_AUTHOR }];
+	return getEntries(refs);
+}
+
+export async function getPostsByAuthor(authorId: string) {
+	return (await getArticles()).filter((post) =>
+		(post.data.authors?.map((a) => a.id) ?? [DEFAULT_AUTHOR]).includes(authorId),
+	);
 }

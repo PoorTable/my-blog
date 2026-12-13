@@ -1,4 +1,4 @@
-import { defineCollection } from 'astro:content';
+import { defineCollection, reference } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 
@@ -17,7 +17,21 @@ const blog = defineCollection({
 			featured: z.boolean().optional(),
 			series: z.string().optional(),
 			seriesPart: z.number().optional(),
+			// Author ids from `src/content/authors/`. Leave out for DEFAULT_AUTHOR (see src/consts.ts).
+			authors: z.array(reference('authors')).nonempty().optional(),
 		}),
 });
 
-export const collections = { blog };
+// One JSON file per author in `src/content/authors/`; the file name is the author id.
+const authors = defineCollection({
+	loader: glob({ base: './src/content/authors', pattern: '*.json' }),
+	schema: ({ image }) =>
+		z.object({
+			name: z.string(),
+			bio: z.string(),
+			avatar: image(),
+			links: z.array(z.object({ label: z.string(), url: z.url() })).default([]),
+		}),
+});
+
+export const collections = { blog, authors };
