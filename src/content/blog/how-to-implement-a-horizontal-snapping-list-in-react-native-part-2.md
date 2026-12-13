@@ -203,7 +203,7 @@ The reason for this validation is hidden in the FlatList onViewableItemsChanged 
 
 ## Step 4 — See the result
 
-![The finished slider: an image with its title above and below, changing as you swipe](https://cdn-images-1.medium.com/max/390/1*YdCStYLsRLzceKMQbVFBZQ.gif)
+![The finished slider: an image with its title above and below, changing as you swipe](../../assets/blog/how-to-implement-a-horizontal-snapping-list-in-react-native-part-2/finished-slider.gif)
 
 ## Conclusion
 

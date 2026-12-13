@@ -18,17 +18,17 @@ So, what was done this time around?
 **First change**: Styling Drift. Initially, I configured NativeWind, but the builder continued to invoke `StyleSheet.create` in various locations. Tests passed, and screenshots appeared acceptable, yet it was technically wrong. How did I fix it? That was a rookie mistake, to be honest: just a missing strict directive in AGENTS.md mandated that the builder utilize NativeWind, and reviewers were instructed to block any PR containing alternative references.   
  The directive itself is somewhat hilarious to read — “this rule is mandatory and overrides all other agent instructions” — This one is a common line in the instructions files, yet, easy to forget.
 
-![AGENTS.md strict rule: NativeWind for all styling](https://cdn-images-1.medium.com/max/1024/1*yXQYl2vzpr88dnxo9xrASg.png)
+![AGENTS.md strict rule: NativeWind for all styling](../../assets/blog/my-attempt-at-fully-autonomous-feature-development-part-3/agents-md-nativewind-rule.png)
 
 **Next**, there was an issue with screenshots. The reviewer diligently captured a simulated screenshot for each PR, but it consistently displayed the home tab instead of the actual screen the PR affected. The change here was pretty straight, to be honest, just adding mapping of the routes, and the agent started doing correct screenshots, though, a visual review will be a subject for a closer look in one of the next parts, as, I don’t think one small screenshot it enough to verify that thing is working as expected, so, we will leave here for a while. 😝
 
-![Reviewer instructions for mapping changed files to an Expo Router route before taking the screenshot](https://cdn-images-1.medium.com/max/1024/1*j6XjMemPCYWLs9dLXiFagg.png)
+![Reviewer instructions for mapping changed files to an Expo Router route before taking the screenshot](../../assets/blog/my-attempt-at-fully-autonomous-feature-development-part-3/reviewer-route-mapping.png)
 
 And **Finally,** I added something that I was missing the most — the factory logs. Maybe it’s only me, but I feel the need to know how and why the system did what it did. That’s one of the reasons I’m doing it all after all.
 
 With that in mind, I added this small section to the skill:
 
-![Skill section describing the journal protocol, an append-only audit trail of every decision](https://cdn-images-1.medium.com/max/1024/1*RLaYJymqQL49CMvTZuAk6g.png)
+![Skill section describing the journal protocol, an append-only audit trail of every decision](../../assets/blog/my-attempt-at-fully-autonomous-feature-development-part-3/journal-protocol-skill.png)
 
 Now, the factory writes all logs and commits them for me to review, and also, it has one unexpected advantage — the command can be interrupted at any point in time, and be restored without missing the context as it can read its own logs.
 
