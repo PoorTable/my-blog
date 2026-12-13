@@ -22,12 +22,15 @@ open_audits=$(gh issue list -R "$REPO" --label agent-audit --state open --limit 
 while IFS= read -r f; do
   id=$(jq -r .id <<<"$f" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9-' '-' | sed 's/^-*//; s/-*$//' | cut -c1-60)
   [ -n "$id" ] || continue
-  existing=$(jq -r --arg m "<!-- audit-id $id -->" '[.[] | select(.body | contains($m))][0].number // empty' <<<"$open_audits")
+  # Visible marker: agent-issue.yml refuses issues with hidden text such as HTML comments. The old
+  # hidden marker is still matched so findings filed before this change are not filed twice.
+  existing=$(jq -r --arg m "Audit ID: \`$id\`" --arg old "<!-- audit-id $id -->" \
+    '[.[] | select((.body // "") | contains($m) or contains($old))][0].number // empty' <<<"$open_audits")
   if [ -n "$existing" ]; then
     act gh issue comment "$existing" -R "$REPO" --body "Seen again in the audit for $from – $to. [Run](${RUN_LINK:-})"
   else
     # shellcheck disable=SC2016  # the backticks are markdown, not command substitution
-    fbody=$(printf '<!-- audit-id %s -->\n**Severity: %s**\n\n%s\n\n---\n_Filed by the weekly audit (%s – %s). Add `approved` to have the agent fix it; close to dismiss._' \
+    fbody=$(printf '_Audit ID: `%s`_\n\n**Severity: %s**\n\n%s\n\n---\n_Filed by the weekly audit (%s – %s). Add `approved` to have the agent fix it; close to dismiss._' \
       "$id" "$(jq -r .severity <<<"$f")" "$(jq -r .body <<<"$f")" "$from" "$to")
     act gh issue create -R "$REPO" --title "[audit] $(jq -r .title <<<"$f")" --body "$fbody" --label agent-audit --assignee "$OWNER"
   fi
