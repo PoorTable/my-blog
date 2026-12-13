@@ -4,10 +4,14 @@
 //   TURNSTILE_SECRET_KEY (secret)    Turnstile secret key
 //   CONTACT_TO           (variable)  recipient, must be verified in Email Routing
 //   CONTACT_FROM         (variable)  sender address on this domain, e.g. a no-reply address
+// CONTACT_LIMITER (wrangler.jsonc) caps messages per visitor IP; without it the form still works.
 import { EmailMessage } from 'cloudflare:email';
 
 const json = (body, status = 200) =>
-	Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
+	Response.json(body, {
+		status,
+		headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
+	});
 
 const clean = (s) => String(s ?? '').replace(/[\r\n]+/g, ' ').trim();
 const b64 = (s) => {
@@ -21,8 +25,10 @@ async function handleContact(request, env) {
 	if (request.method === 'GET') return json({ siteKey: env.TURNSTILE_SITE_KEY ?? null });
 	if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
 
-	if (!env.TURNSTILE_SECRET_KEY || !env.CONTACT_TO || !env.CONTACT_FROM || !env.SEND_EMAIL) {
-		return json({ error: 'The contact form is not configured yet.' }, 503);
+	const ip = request.headers.get('CF-Connecting-IP') ?? '';
+	if (env.CONTACT_LIMITER) {
+		const { success } = await env.CONTACT_LIMITER.limit({ key: ip || 'unknown' });
+		if (!success) return json({ error: 'Too many messages. Please try again in a minute.' }, 429);
 	}
 
 	let form;
@@ -46,6 +52,10 @@ async function handleContact(request, env) {
 		return json({ error: 'Please enter a valid email address.' }, 400);
 	}
 
+	if (!env.TURNSTILE_SECRET_KEY || !env.CONTACT_TO || !env.CONTACT_FROM || !env.SEND_EMAIL) {
+		return json({ error: 'The contact form is not configured yet.' }, 503);
+	}
+
 	const token = clean(form.get('cf-turnstile-response'));
 	if (!token) return json({ error: 'Please complete the spam check.' }, 400);
 	const verify = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
@@ -53,11 +63,14 @@ async function handleContact(request, env) {
 		body: new URLSearchParams({
 			secret: env.TURNSTILE_SECRET_KEY,
 			response: token,
-			remoteip: request.headers.get('CF-Connecting-IP') ?? '',
+			remoteip: ip,
 		}),
 	});
 	const result = await verify.json().catch(() => ({}));
-	if (!result.success) return json({ error: 'The spam check failed. Please try again.' }, 400);
+	// The token must come from a widget on this site, not another site using the same key.
+	if (!result.success || result.hostname !== new URL(request.url).hostname) {
+		return json({ error: 'The spam check failed. Please try again.' }, 400);
+	}
 
 	const raw = [
 		`From: Contact form <${env.CONTACT_FROM}>`,

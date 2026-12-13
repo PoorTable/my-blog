@@ -21,7 +21,9 @@ if [ "$phase" = push ]; then
   git checkout -b "$branch"
   git add "$post"
   git commit -q -m "content: $name $today"
-  git push -q origin "$branch"
+  # The checkout keeps no credentials (the build ran without them): give GH_TOKEN to this push only.
+  auth=$(printf 'x-access-token:%s' "${GH_TOKEN:?GH_TOKEN is required to push}" | base64 | tr -d '\n')
+  git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push -q origin "$branch"
   pr_body=$(printf '%s for %s, written by an AI agent from public web sources.\n\nRead it, check the sources, and merge to publish (or close to discard). The build was run on this branch before the PR was opened. Nothing is published until you merge.\n' "$name" "$today")
   act gh pr create -R "$REPO" --head "$branch" --base main --title "content: $name $today" --body "$pr_body" --label digest --assignee "$OWNER"
   exit 0
@@ -42,6 +44,10 @@ if grep -qE '!\[' <<<"$body"; then fail "image in body"; fi
 if grep -q '```' <<<"$body"; then fail "code fence in body"; fi
 if grep -oE '\]\([^)]*\)' <<<"$body" | grep -vE '^\]\((https://[^ )]+|#[^ )]*)\)$' | grep -q .; then fail "non-https link in body"; fi
 if grep -qiE '(^|[^a-z])(javascript|data|vbscript):' <<<"$body"; then fail "script-like URL in body"; fi
+# Markdown decodes character references in URLs (`javascript&#58;` becomes `javascript:`), and reference
+# definitions (`[r]: url`) skip the inline-link check above: allow neither.
+if grep -qE '&(#[0-9]+|#[xX][0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]*);' <<<"$body"; then fail "character reference in body"; fi
+if grep -qE '^[[:blank:]]*\[[^]]+\]:' <<<"$body"; then fail "reference-style link definition in body"; fi
 
 {
   echo "---"

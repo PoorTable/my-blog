@@ -79,6 +79,12 @@ jobs:
           jq -e '.pull_request' <<<"$issue" >/dev/null && stop "this is a PR, not an issue"
           jq -e '.labels | any(.name == "needs-human")' <<<"$issue" >/dev/null && stop "labeled needs-human"
           jq -e '((.title // "") + (.body // "")) | contains("@claude")' <<<"$issue" >/dev/null && stop "@claude: claude.yml handles it"
+          # Text GitHub doesn't show (HTML comments, reference definitions, invisible or bidi characters)
+          # still reaches the agent, so the owner can't approve what they can't see.
+          if jq -e '((.title // "") + "\n" + (.body // "")) | test("<!--|(^|\\n) *\\[[^\\]]+\\]:|[\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]")' <<<"$issue" >/dev/null; then
+            gh issue comment "$ISSUE" -R "$REPO" --body "Not started: the issue contains text GitHub doesn't display (an HTML comment, a link reference definition, or invisible characters). Edit it so everything is visible, then remove and re-add \`approved\`."
+            stop "hidden content in the issue"
+          fi
           open_prs=$(gh pr list -R "$REPO" --state open --limit 100 --json number,headRefName,labels)
           jq -e --arg n "$ISSUE" 'any(.[]; .headRefName | test("^claude/issue-\($n)(-|$)"))' <<<"$open_prs" >/dev/null \
             && stop "a PR for this issue is already open"
@@ -128,7 +134,7 @@ jobs:
             Read ${{ env.MAIN_SKILLS }}/issue-fix/SKILL.md (main's issue-fix skill) and follow it.
           claude_args: |
             --max-turns 60
-            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git:*),Bash(npm ci),Bash(npm run build),Bash(gh pr create:*)"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git:*),Bash(npm ci --ignore-scripts),Bash(npm run build),Bash(gh pr create:*)"
             --json-schema '${{ steps.prep.outputs.schema }}'
 
       # The Claude transcript, for auditing what the agent did (secrets redacted: the repo is public).

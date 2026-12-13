@@ -13,6 +13,9 @@
 	},
 	// Sends the contact form mail. The recipient is set in the dashboard (CONTACT_TO), not here.
 	"send_email": [{ "name": "SEND_EMAIL" }],
+	// Contact form: at most 5 POSTs a minute per visitor IP (worker/index.js). namespace_id is any
+	// number unique among this account's rate limiters.
+	"ratelimits": [{ "name": "CONTACT_LIMITER", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }],
 	// Required by "npx wrangler preview", which Cloudflare runs for pull request branches.
 	// The block can stay empty; assets and compatibility settings above are reused.
 	"previews": {}

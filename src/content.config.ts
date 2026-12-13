@@ -32,7 +32,8 @@ const authors = defineCollection({
 			name: z.string(),
 			bio: z.string(),
 			avatar: image(),
-			links: z.array(z.object({ label: z.string(), url: z.url() })).default([]),
+			// http(s) only: a javascript: or data: URL here would render as a clickable link.
+			links: z.array(z.object({ label: z.string(), url: z.url({ protocol: /^https?$/ }) })).default([]),
 		}),
 });
 

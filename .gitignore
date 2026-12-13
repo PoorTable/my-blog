@@ -13,6 +13,9 @@ yarn-error.log*
 pnpm-debug.log*
 
 
+# Wrangler (Cloudflare) local state
+.wrangler/
+
 # environment variables
 .env
 .env.production
