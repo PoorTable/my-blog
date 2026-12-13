@@ -1,7 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import avatar from '../assets/avatar.jpg';
-import { GITHUB_URL } from '../consts';
+import { ABOUT_INTRO, GITHUB_URL } from '../consts';
 import Layout from '../layouts/BlogPost.astro';
 ---
 
@@ -12,10 +12,7 @@ import Layout from '../layouts/BlogPost.astro';
 >
 	<Image class="avatar" src={avatar} width={160} height={160} alt="Ilya" />
 
-	<p>
-		Hi, I'm Ilya. I build apps and tools, and these days a lot of the typing is done by AI
-		agents. This blog is where I write down what works and what doesn't.
-	</p>
+	<p>{ABOUT_INTRO}</p>
 
 	<p>
 		I mostly work on mobile apps with Expo and React Native, and I like experimenting with

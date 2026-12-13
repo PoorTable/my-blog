@@ -1,0 +1,60 @@
+---
+import { Image } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+import avatar from '../assets/avatar.jpg';
+import { ABOUT_INTRO, GITHUB_URL, LINKEDIN_URL } from '../consts';
+
+interface Props {
+	readNext: CollectionEntry<'blog'>[];
+}
+const { readNext } = Astro.props;
+---
+
+<aside class="post-end" data-pagefind-ignore>
+	<div class="author">
+		<Image class="avatar" src={avatar} width={64} height={64} alt="Ilya" />
+		<p>
+			<strong>Ilya</strong><br />
+			{ABOUT_INTRO} <a href="/about">More about me</a>
+		</p>
+	</div>
+	{readNext.length > 0 && (
+		<div class="read-next">
+			<h2>Read next</h2>
+			<ul>
+				{readNext.map((p) => (
+					<li><a href={`/blog/${p.id}/`}>{p.data.title}</a></li>
+				))}
+			</ul>
+		</div>
+	)}
+	<p class="links">
+		<a href="/rss.xml">RSS</a> · <a href={GITHUB_URL}>GitHub</a> · <a href={LINKEDIN_URL}>LinkedIn</a>
+	</p>
+</aside>
+
+<style>
+	.post-end {
+		margin-top: 2em;
+		padding-top: 1em;
+		border-top: 1px solid rgb(var(--gray-light));
+	}
+	.author {
+		display: flex;
+		gap: 1em;
+		align-items: flex-start;
+	}
+	.author p {
+		margin: 0;
+	}
+	.avatar {
+		border-radius: 50%;
+		flex-shrink: 0;
+	}
+	.read-next h2 {
+		font-size: 1.2em;
+	}
+	.links {
+		color: rgb(var(--gray));
+	}
+</style>
