@@ -2,6 +2,8 @@
 title: 'My attempt at fully autonomous feature development — Part 2'
 description: 'The task ran, the PR opened, the linter passed — and the app launched to a blank screen with an Expo logo. Fully autonomous, completely wrong.'
 pubDate: 'Jun 08 2026'
+series: 'My attempt at fully autonomous feature development'
+seriesPart: 2
 heroImage: '../../assets/blog/autonomous-part-2.jpg'
 ---
 

@@ -13,8 +13,22 @@ type Props = CollectionEntry<'blog'>;
 
 const post = Astro.props;
 const { Content } = await render(post);
+
+const seriesPosts = post.data.series
+	? (await getCollection('blog'))
+			.filter((p) => p.data.series === post.data.series)
+			.sort((a, b) => (a.data.seriesPart ?? 0) - (b.data.seriesPart ?? 0))
+	: [];
+const index = seriesPosts.findIndex((p) => p.id === post.id);
+const seriesInfo = seriesPosts.length
+	? {
+			total: seriesPosts.length,
+			prev: seriesPosts[index - 1],
+			next: seriesPosts[index + 1],
+		}
+	: undefined;
 ---
 
-<BlogPost {...post.data}>
+<BlogPost {...post.data} seriesInfo={seriesInfo}>
 	<Content />
 </BlogPost>

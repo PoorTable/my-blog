@@ -5,11 +5,18 @@ import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
 import FormattedDate from '../components/FormattedDate.astro';
 import Header from '../components/Header.astro';
+import SeriesNav from '../components/SeriesNav.astro';
 import Comments from '../components/Comments.astro';
 
-type Props = CollectionEntry<'blog'>['data'];
+type Props = CollectionEntry<'blog'>['data'] & {
+	seriesInfo?: {
+		total: number;
+		prev?: CollectionEntry<'blog'>;
+		next?: CollectionEntry<'blog'>;
+	};
+};
 
-const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
+const { title, description, pubDate, updatedDate, heroImage, series, seriesPart, seriesInfo } = Astro.props;
 ---
 
 <html lang="en">
@@ -82,9 +89,22 @@ const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
 							)}
 						</div>
 						<h1>{title}</h1>
+						{series && seriesPart && seriesInfo && (
+							<SeriesNav series={series} part={seriesPart} total={seriesInfo.total} position="header" />
+						)}
 						<hr />
 					</div>
 					<slot />
+					{series && seriesPart && seriesInfo && (
+						<SeriesNav
+							series={series}
+							part={seriesPart}
+							total={seriesInfo.total}
+							position="footer"
+							prev={seriesInfo.prev}
+							next={seriesInfo.next}
+						/>
+					)}
 					<Comments />
 				</div>
 			</article>

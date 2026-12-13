@@ -1,14 +1,46 @@
 ---
+import { getCollection } from 'astro:content';
 import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
+import FormattedDate from '../components/FormattedDate.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+import { readingTime } from '../utils/readingTime';
+
+const all = await getCollection('blog');
+const startPost = all.find(
+	(post) => post.id === 'my-attempt-at-fully-autonomous-feature-development-part-1',
+);
+const latest = all
+	.filter((post) => !post.id.startsWith('digest-') && !post.id.startsWith('ai-digest-'))
+	.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
+	.slice(0, 5);
 ---
 
 <!doctype html>
 <html lang="en">
 	<head>
 		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
+		<style>
+			section {
+				margin-top: 2rem;
+			}
+			.latest {
+				list-style: none;
+				margin: 0;
+				padding: 0;
+			}
+			.latest li {
+				margin-bottom: 1rem;
+			}
+			.latest a {
+				font-size: 1.2rem;
+			}
+			.meta {
+				margin: 0;
+				color: rgb(var(--gray));
+			}
+		</style>
 	</head>
 	<body>
 		<Header />
@@ -22,6 +54,27 @@ import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 				Start with the <a href="/blog">blog</a>, read a bit <a href="/about">about me</a>, or
 				<a href="/search">search</a> for something specific.
 			</p>
+			{startPost && (
+				<section>
+					<h2>Start here</h2>
+					<h3><a href={`/blog/${startPost.id}/`}>{startPost.data.title}</a></h3>
+					<p>{startPost.data.description}</p>
+				</section>
+			)}
+			<section>
+				<h2>Latest posts</h2>
+				<ul class="latest">
+					{latest.map((post) => (
+						<li>
+							<a href={`/blog/${post.id}/`}>{post.data.title}</a>
+							<p class="meta">
+								<FormattedDate date={post.data.pubDate} /> · {readingTime(post.body)} min read
+							</p>
+						</li>
+					))}
+				</ul>
+				<p><a href="/blog">All posts →</a></p>
+			</section>
 		</main>
 		<Footer />
 	</body>
