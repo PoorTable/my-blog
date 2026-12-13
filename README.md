@@ -21,7 +21,7 @@ A static blog built with [Astro](https://astro.build), including:
 
 - `src/consts.ts`: site title, description and your GitHub URL.
 - `src/pages/index.astro` and `src/pages/about.astro`: home and About text.
-- `src/assets/blog-placeholder-1.jpg`: the fallback social-card image used when a post has no hero image. Replace it with your own.
+- `src/assets/og-default.jpg`: the fallback social-card image used when a post has no hero image.
 - `astro.config.mjs`: `site` comes from the `SITE_URL` build variable (see `.github/SETUP.md`, step 10).
 
 ## Writing a post
