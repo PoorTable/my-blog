@@ -4,6 +4,7 @@ description: 'The task ran, the PR opened, the linter passed — and the app
 pubDate: 'Jun 08 2026'
 series: 'My attempt at fully autonomous feature development'
 seriesPart: 2
+tags: ['ai-agents', 'react-native']
 heroImage: '../../assets/blog/autonomous-part-2.jpg'
 ---
 

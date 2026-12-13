@@ -8,9 +8,11 @@ import Header from '../components/Header.astro';
 import SeriesNav from '../components/SeriesNav.astro';
 import PostEnd from '../components/PostEnd.astro';
 import Byline from '../components/Byline.astro';
+import TagList from '../components/TagList.astro';
 import Comments from '../components/Comments.astro';
 
-type Props = CollectionEntry<'blog'>['data'] & {
+type Props = Omit<CollectionEntry<'blog'>['data'], 'tags'> & {
+	tags?: string[];
 	seriesInfo?: {
 		total: number;
 		prev?: CollectionEntry<'blog'>;
@@ -20,7 +22,7 @@ type Props = CollectionEntry<'blog'>['data'] & {
 	postAuthors?: CollectionEntry<'authors'>[];
 };
 
-const { title, description, pubDate, updatedDate, heroImage, series, seriesPart, seriesInfo, readNext, postAuthors } = Astro.props;
+const { title, description, pubDate, updatedDate, heroImage, series, seriesPart, tags = [], seriesInfo, readNext, postAuthors } = Astro.props;
 ---
 
 <html lang="en">
@@ -92,6 +94,7 @@ const { title, description, pubDate, updatedDate, heroImage, series, seriesPart,
 								</div>
 							)}
 						</div>
+						<TagList tags={tags} />
 						<h1>{title}</h1>
 						{postAuthors && <Byline authors={postAuthors} />}
 						{series && seriesPart && seriesInfo && (

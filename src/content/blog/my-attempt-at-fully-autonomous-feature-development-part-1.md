@@ -4,6 +4,7 @@ description: 'Every engineer at some point in their life gets ideas that they wa
 pubDate: 'Jun 03 2026'
 series: 'My attempt at fully autonomous feature development'
 seriesPart: 1
+tags: ['ai-agents', 'react-native']
 heroImage: '../../assets/blog/autonomous-part-1.jpg'
 featured: true
 ---
