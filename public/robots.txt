@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://poortable.dev/sitemap-index.xml
