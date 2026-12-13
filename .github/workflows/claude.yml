@@ -1,7 +1,8 @@
 name: Claude Code
 
 # Mention @claude in an issue, issue comment, PR comment or PR review to have Claude answer, investigate,
-# or push a fix branch and open a PR. Human-triggered: only people with write access can start a run.
+# or push a fix branch and open a PR. Owner-triggered: only the repo owner can start a run, so a
+# collaborator can't start work the owner hasn't approved (same rule as agent-issue.yml).
 
 on:
   issue_comment:
@@ -17,17 +18,17 @@ permissions: {}
 
 jobs:
   claude:
-    # The action checks write access too, but only after checkout and setup: on a public repo anyone can
-    # type @claude, so the gate is here, before a runner starts.
+    # Owner only. The action checks write access too, but only after checkout and setup: on a public repo
+    # anyone can type @claude, so the gate is here, before a runner starts.
     if: |
       ((github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude') &&
-        contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)) ||
+        github.event.comment.author_association == 'OWNER') ||
        (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude') &&
-        contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)) ||
+        github.event.comment.author_association == 'OWNER') ||
        (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude') &&
-        contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.review.author_association)) ||
+        github.event.review.author_association == 'OWNER') ||
        (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')) &&
-        contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)))
+        github.event.sender.login == github.repository_owner))
     # Job level, not workflow level: every comment starts a run, and a skipped run in a workflow-level
     # group would cancel a queued mention.
     concurrency:

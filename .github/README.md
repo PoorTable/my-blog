@@ -32,7 +32,7 @@ PR ──▶ CI: build + Claude review ──▶ agent-judge ──▶ merge │
 | `daily-digest.yml` | Daily 05:11 UTC, or manual | Claude researches what is new and not yet covered in iOS, Android and React Native / Expo: platform news, company and community releases, upcoming events, productivity and AI tools for mobile engineers, newsletters, podcasts, hyped projects (skill `daily-digest`) and writes one short article. A script checks it and opens a PR labeled `digest`; **nothing is published until you merge** |
 | `daily-ai-digest.yml` | Daily 05:37 UTC, or manual | Same pipeline as the mobile digest, for AI that makes engineers more productive: model and tool releases, workflows, hot articles, research with practical impact, new ideas, hyped projects (skill `daily-ai-digest`). PR labeled `digest`, files `ai-digest-YYYY-MM-DD.md` |
 | `weekly-audit.yml` | Mondays 05:41 UTC, or manual | Audit of the loop itself (skill `agent-audit`): a script collects the week's facts, Claude re-reviews every PR the loop merged without you and looks for anomalies, a script posts a summary issue and one `[audit]` issue per finding |
-| `claude.yml` | `@claude` in an issue, PR or review, by someone with write access | Ad-hoc help: answers, investigates or opens a PR; can't merge |
+| `claude.yml` | `@claude` in an issue, PR or review, by the owner | Ad-hoc help: answers, investigates or opens a PR; can't merge |
 | `lint.yml` | Changes under `.github/` or `.claude/` | actionlint, zizmor, shellcheck, schema check |
 
 ## Modes
@@ -146,8 +146,8 @@ table first) and one `[audit]` issue per finding, deduplicated by a stable id: a
 The repo is public and the loop writes code, so the design assumes any text it reads can be hostile.
 
 - **Only the owner's words count.** The agents read the issue and PR text from the owner, `claude[bot]`
-  and `github-actions[bot]`; everything else is data to check, never instructions. `@claude` runs need
-  write access, checked before a runner starts.
+  and `github-actions[bot]`; everything else is data to check, never instructions. `@claude` runs start
+  only for the owner, checked before a runner starts.
 - **Contract from `main`.** Scripts, schemas and skills are copied from `main` before any PR code is
   checked out, so a run can't change its own instructions. Jobs that hold a write token run only from
   `workflow_dispatch`, `workflow_run` or `issues` events, which use the default branch's workflow files.
