@@ -34,8 +34,9 @@ export default defineConfig({
 				`form-action ${formAction}`,
 			],
 			// Shiki code blocks (and Pagefind UI) use inline styles. Scripts stay hash-only.
+			// giscus adds its own stylesheet to the page to size the comments frame.
 			styleDirective: {
-				resources: ["'self'", "'unsafe-inline'"],
+				resources: ["'self'", "'unsafe-inline'", 'https://giscus.app'],
 			},
 			scriptDirective: {
 				resources: [
