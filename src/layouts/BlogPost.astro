@@ -21,9 +21,11 @@ type Props = Omit<CollectionEntry<'blog'>['data'], 'tags'> & {
 	};
 	readNext?: CollectionEntry<'blog'>[];
 	postAuthors?: CollectionEntry<'authors'>[];
+	// Only blog posts pass this; pages like About and Contact reuse the layout without comments.
+	comments?: boolean;
 };
 
-const { title, description, pubDate, updatedDate, heroImage, series, seriesPart, tags = [], seriesInfo, readNext, postAuthors } = Astro.props;
+const { title, description, pubDate, updatedDate, heroImage, series, seriesPart, tags = [], seriesInfo, readNext, postAuthors, comments = false } = Astro.props;
 ---
 
 <html lang="en">
@@ -116,7 +118,7 @@ const { title, description, pubDate, updatedDate, heroImage, series, seriesPart,
 					)}
 					{readNext && postAuthors && <PostEnd authors={postAuthors} readNext={readNext} />}
 					<Subscribe />
-					<Comments />
+					{comments && <Comments />}
 				</div>
 			</article>
 		</main>
