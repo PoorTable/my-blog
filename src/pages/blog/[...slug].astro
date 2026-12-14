@@ -39,6 +39,6 @@ const postAuthors = await getPostAuthors(post);
 const readNext = [...sameSeries, ...others.filter((p) => !sameSeries.includes(p))].slice(0, 2);
 ---
 
-<BlogPost {...post.data} seriesInfo={seriesInfo} readNext={readNext} postAuthors={postAuthors}>
+<BlogPost {...post.data} seriesInfo={seriesInfo} readNext={readNext} postAuthors={postAuthors} comments>
 	<Content />
 </BlogPost>
