@@ -1,6 +1,6 @@
 ---
-title: 'My attempt at fully autonomous feature development - Part 1'
-description: 'Every engineer at some point in their life gets ideas that they want to build an application or a service with their own idea, right?'
+title: 'My attempt at fully autonomous feature development — Part 1'
+description: 'A ticket goes in and a PR comes out with no one watching: Orchestrator, Oracle, Builder and Reviewer agents run a first end-to-end test of a Dark Factory-style pipeline.'
 pubDate: 'Jun 03 2026'
 series: 'My attempt at fully autonomous feature development'
 seriesPart: 1
