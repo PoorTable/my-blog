@@ -3,6 +3,7 @@ import { GITHUB_URL, SITE_TITLE } from '../consts';
 import HeaderLink from './HeaderLink.astro';
 ---
 
+<a href="#main" class="skip-link">Skip to content</a>
 <header>
 	<nav>
 		<h2>
@@ -39,6 +40,20 @@ import HeaderLink from './HeaderLink.astro';
 	</nav>
 </header>
 <style>
+	.skip-link {
+		position: absolute;
+		left: 0.5em;
+		top: -4em;
+		z-index: 100;
+		padding: 0.5em 1em;
+		background: var(--bg);
+		color: var(--black);
+	}
+	.skip-link:focus {
+		top: 0.5em;
+		outline: 3px solid var(--accent);
+		outline-offset: 2px;
+	}
 	header {
 		margin: 0;
 		padding: 0 1em;
