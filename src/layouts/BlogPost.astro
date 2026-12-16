@@ -30,7 +30,7 @@ const { title, description, pubDate, updatedDate, heroImage, series, seriesPart,
 
 <html lang="en">
 	<head>
-		<BaseHead title={title} description={description} image={heroImage} type="article" />
+		<BaseHead title={title} description={description} image={heroImage} type={comments ? 'article' : 'website'} />
 		<style>
 			main {
 				width: calc(100% - 2em);
