@@ -15,7 +15,7 @@ const formAction = ["'self'", ...(newsletter ? [new URL(newsletter).origin] : []
 export default defineConfig({
 	// SITE_URL (a build variable on the host) overrides this, e.g. for a preview address.
 	site: process.env.SITE_URL ?? 'https://poortable.dev',
-	integrations: [mdx(), sitemap()],
+	integrations: [mdx(), sitemap({ filter: (page) => !page.endsWith('/search/') })],
 	// MDX uses this processor too, so the plugin covers .md and .mdx posts.
 	markdown: {
 		processor: satteri({ hastPlugins: [safeLinks] }),

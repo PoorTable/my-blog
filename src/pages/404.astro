@@ -8,7 +8,11 @@ import { SITE_TITLE } from '../consts';
 <!doctype html>
 <html lang="en">
 	<head>
-		<BaseHead title={`Page not found · ${SITE_TITLE}`} description="This page could not be found" />
+		<BaseHead
+			title={`Page not found · ${SITE_TITLE}`}
+			description="This page could not be found"
+			noindex
+		/>
 		<style>
 			main {
 				width: 720px;
