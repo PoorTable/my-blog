@@ -34,7 +34,7 @@ const { title, description, pubDate, updatedDate, heroImage, series, seriesPart,
 			title={title}
 			description={description}
 			image={heroImage}
-			type="article"
+			type={comments ? 'article' : 'website'}
 			publishedTime={comments ? pubDate : undefined}
 			modifiedTime={comments ? updatedDate : undefined}
 		/>
