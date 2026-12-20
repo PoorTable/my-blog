@@ -6,13 +6,11 @@ import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
 import Subscribe from '../components/Subscribe.astro';
 import FormattedDate from '../components/FormattedDate.astro';
-import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+import { SITE_DESCRIPTION, SITE_TITLE, START_POST_ID } from '../consts';
 import { readingTime } from '../utils/readingTime';
 
 const all = await getCollection('blog');
-const startPost = all.find(
-	(post) => post.id === 'my-attempt-at-fully-autonomous-feature-development-part-1',
-);
+const startPost = all.find((post) => post.id === START_POST_ID);
 const latest = (await getArticles()).slice(0, 5);
 ---
 
