@@ -1,5 +1,5 @@
 ---
-import { LINKEDIN_URL } from '../consts';
+import { GITHUB_URL, LINKEDIN_URL } from '../consts';
 
 const today = new Date();
 ---
@@ -7,7 +7,7 @@ const today = new Date();
 <footer>
 	&copy; {today.getFullYear()} poortable. All rights reserved.
 	<div class="social-links">
-		<a href="https://github.com/PoorTable" target="_blank" rel="noopener">
+		<a href={GITHUB_URL} target="_blank" rel="noopener">
 			<span class="sr-only">poortable on GitHub</span>
 			<svg viewBox="0 0 16 16" aria-hidden="true" width="32" height="32" astro-icon="social/github">
 				<path
