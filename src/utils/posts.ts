@@ -3,6 +3,11 @@ import { DEFAULT_AUTHOR } from '../consts';
 
 type Post = CollectionEntry<'blog'>;
 
+// Drafts (`draft: true`) are shown in `astro dev` only; production builds leave them out everywhere.
+export const isPublished = (post: Post) => !import.meta.env.PROD || !post.data.draft;
+
+export const getPosts = async () => (await getCollection('blog')).filter(isPublished);
+
 const DIGEST_PREFIXES = ['digest-', 'ai-digest-'];
 
 export const isDigest = (post: Post) => DIGEST_PREFIXES.some((prefix) => post.id.startsWith(prefix));
@@ -10,11 +15,11 @@ export const isDigest = (post: Post) => DIGEST_PREFIXES.some((prefix) => post.id
 const newestFirst = (a: Post, b: Post) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf();
 
 export async function getArticles() {
-	return (await getCollection('blog')).filter((post) => !isDigest(post)).sort(newestFirst);
+	return (await getPosts()).filter((post) => !isDigest(post)).sort(newestFirst);
 }
 
 export async function getDigests() {
-	return (await getCollection('blog')).filter(isDigest).sort(newestFirst);
+	return (await getPosts()).filter(isDigest).sort(newestFirst);
 }
 
 export async function getPostAuthors(post: Post) {

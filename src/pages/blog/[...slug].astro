@@ -1,10 +1,10 @@
 ---
-import { type CollectionEntry, getCollection, render } from 'astro:content';
-import { getArticles, getPostAuthors } from '../../utils/posts';
+import { type CollectionEntry, render } from 'astro:content';
+import { getArticles, getPostAuthors, getPosts } from '../../utils/posts';
 import BlogPost from '../../layouts/BlogPost.astro';
 
 export async function getStaticPaths() {
-	const posts = await getCollection('blog');
+	const posts = await getPosts();
 	return posts.map((post) => ({
 		params: { slug: post.id },
 		props: post,
@@ -16,7 +16,7 @@ const post = Astro.props;
 const { Content } = await render(post);
 
 const seriesPosts = post.data.series
-	? (await getCollection('blog'))
+	? (await getPosts())
 			.filter((p) => p.data.series === post.data.series)
 			.sort((a, b) => (a.data.seriesPart ?? 0) - (b.data.seriesPart ?? 0))
 	: [];
