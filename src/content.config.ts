@@ -14,6 +14,8 @@ const blog = defineCollection({
 			pubDate: z.coerce.date(),
 			updatedDate: z.coerce.date().optional(),
 			heroImage: z.optional(image()),
+			// Draft posts show up in `astro dev` only, never in a production build, RSS or search.
+			draft: z.boolean().optional(),
 			featured: z.boolean().optional(),
 			series: z.string().optional(),
 			seriesPart: z.number().optional(),
