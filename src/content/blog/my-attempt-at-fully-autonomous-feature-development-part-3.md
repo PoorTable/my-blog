@@ -1,5 +1,5 @@
 ---
-title: 'My Attempt at Fully Autonomous Feature Development — Part 3'
+title: 'My attempt at fully autonomous feature development — Part 3'
 description: 'The tab bar functioned correctly. Likewise, the subsequent screens did. By the fifteenth pull request, I began to feel a sense of confidence about this project.'
 pubDate: 'Jun 21 2026'
 series: 'My attempt at fully autonomous feature development'
