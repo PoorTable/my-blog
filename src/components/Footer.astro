@@ -6,6 +6,9 @@ const today = new Date();
 
 <footer>
 	&copy; {today.getFullYear()} poortable. All rights reserved.
+	<nav class="footer-links" aria-label="Footer">
+		<a href="/tags/">Tags</a>
+	</nav>
 	<div class="social-links">
 		<a href={GITHUB_URL} target="_blank" rel="noopener">
 			<span class="sr-only">poortable on GitHub</span>
@@ -42,6 +45,15 @@ const today = new Date();
 		background: linear-gradient(var(--gray-gradient)) no-repeat;
 		color: rgb(var(--gray));
 		text-align: center;
+	}
+	.footer-links {
+		margin-top: 1em;
+	}
+	.footer-links a {
+		color: rgb(var(--gray));
+	}
+	.footer-links a:hover {
+		color: rgb(var(--gray-dark));
 	}
 	.social-links {
 		display: flex;
