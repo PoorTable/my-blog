@@ -95,5 +95,21 @@ import HeaderLink from './HeaderLink.astro';
 		.social-links {
 			display: none;
 		}
+		nav {
+			flex-wrap: wrap;
+			justify-content: flex-start;
+		}
+		.site-title {
+			flex-basis: 100%;
+			padding-top: 0.5em;
+		}
+		.internal-links {
+			display: flex;
+			flex-wrap: wrap;
+		}
+		.internal-links :global(a) {
+			min-height: 44px;
+			box-sizing: border-box;
+		}
 	}
 </style>
