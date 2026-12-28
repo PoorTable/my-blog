@@ -1,6 +1,6 @@
 ---
 title: 'How to implement a horizontal snapping list in React Native? (part 2)'
-description: 'In my previous article, I implemented a simple snapping horizontal FlatList or just a Slider.'
+description: 'Turn a snapping horizontal FlatList into a reusable slider component that tracks the active item with viewabilityConfigCallbackPairs, so the rest of the screen updates as you swipe.'
 pubDate: 'Apr 28 2022'
 series: 'Horizontal snapping list in React Native'
 seriesPart: 2
