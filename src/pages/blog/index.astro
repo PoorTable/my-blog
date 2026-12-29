@@ -57,6 +57,7 @@ const orderedPosts = lead ? [lead, ...posts.filter((post) => post !== lead)] : p
 				display: block;
 			}
 			.title {
+				font-size: 1.563em;
 				margin: 0;
 				color: rgb(var(--black));
 				line-height: 1;
@@ -66,7 +67,7 @@ const orderedPosts = lead ? [lead, ...posts.filter((post) => post !== lead)] : p
 				margin: 0;
 				color: rgb(var(--gray));
 			}
-			ul li a:hover h4,
+			ul li a:hover h2,
 			ul li a:hover .date,
 			ul li a:hover .reading-time {
 				color: rgb(var(--accent));
@@ -95,6 +96,7 @@ const orderedPosts = lead ? [lead, ...posts.filter((post) => post !== lead)] : p
 		<Header />
 		<main id="main">
 			<section>
+				<h1 class="sr-only">Blog</h1>
 				<ul>
 					{orderedPosts.map((post) => (
 						<li>
@@ -109,7 +111,7 @@ const orderedPosts = lead ? [lead, ...posts.filter((post) => post !== lead)] : p
 										alt=""
 									/>
 								)}
-								<h4 class="title">{post.data.title}</h4>
+								<h2 class="title">{post.data.title}</h2>
 								<p class="date">
 									<FormattedDate date={post.data.pubDate} />
 								</p>
